@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "business-ontology-framework"
+version = "1.0.0"
+description = "A reusable ontology and semantic knowledge framework for AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "pydantic>=2.6,<3",
+  "PyYAML>=6.0",
+  "pandas>=2.0",
+  "duckdb>=1.0",
+  "rapidfuzz>=3.0",
+  "fastmcp>=2.0"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.scripts]
+ontology-framework = "ontology_framework.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ontology_framework*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

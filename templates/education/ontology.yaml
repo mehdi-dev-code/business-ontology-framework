@@ -1,0 +1,39 @@
+ontology: education
+version: 1
+concepts:
+  - name: Student
+    description: A learner enrolled in an institution.
+    properties:
+      - {name: student_id, type: string, key: true}
+      - {name: name, type: string}
+      - {name: program, type: string}
+  - name: Course
+    description: A course offered by an institution.
+    properties:
+      - {name: course_id, type: string, key: true}
+      - {name: title, type: string}
+      - {name: credits, type: integer}
+  - name: Enrollment
+    description: A student's enrollment in a course.
+    properties:
+      - {name: enrollment_id, type: string, key: true}
+      - {name: student_id, type: string}
+      - {name: course_id, type: string}
+      - {name: grade, type: string}
+relationships:
+  - name: HAS_ENROLLMENT
+    from: Student
+    to: Enrollment
+    cardinality: one-to-many
+    join: {from_property: student_id, to_property: student_id}
+  - name: FOR_COURSE
+    from: Course
+    to: Enrollment
+    cardinality: one-to-many
+    join: {from_property: course_id, to_property: course_id}
+metrics:
+  - {name: EnrollmentCount, concept: Enrollment, aggregation: COUNT, description: Number of enrollments}
+mappings:
+  Student: {source: students.csv}
+  Course: {source: courses.csv}
+  Enrollment: {source: enrollments.csv}

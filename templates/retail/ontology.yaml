@@ -1,0 +1,62 @@
+ontology: retail
+version: 1
+concepts:
+  - name: Customer
+    description: A person or organization that buys products.
+    synonyms: [client, buyer]
+    properties:
+      - name: id
+        type: string
+        key: true
+      - name: name
+        type: string
+      - name: region
+        type: string
+        synonyms: [location, territory]
+  - name: Order
+    description: A purchase made by a customer.
+    synonyms: [purchase]
+    properties:
+      - name: id
+        type: string
+        key: true
+      - name: customer_id
+        type: string
+      - name: date
+        type: date
+      - name: total
+        type: number
+  - name: Product
+    description: An item available for purchase.
+    properties:
+      - name: id
+        type: string
+        key: true
+      - name: name
+        type: string
+      - name: price
+        type: number
+relationships:
+  - name: PLACED
+    description: A customer placed an order.
+    synonyms: [made, submitted]
+    from: Customer
+    to: Order
+    cardinality: one-to-many
+    join:
+      from_property: id
+      to_property: customer_id
+metrics:
+  - name: Revenue
+    description: Sum of order totals.
+    synonyms: [sales, total sales]
+    concept: Order
+    aggregation: SUM
+    property: total
+mappings:
+  Customer:
+    source: customers.csv
+  Order:
+    source: orders.csv
+  Product:
+    source: products.csv

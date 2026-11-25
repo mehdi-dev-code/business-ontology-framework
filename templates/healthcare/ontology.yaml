@@ -1,0 +1,27 @@
+ontology: healthcare
+version: 1
+concepts:
+  - name: Patient
+    description: A person receiving care.
+    properties:
+      - {name: patient_id, type: string, key: true}
+      - {name: name, type: string}
+      - {name: city, type: string}
+  - name: Appointment
+    description: A scheduled care encounter.
+    properties:
+      - {name: appointment_id, type: string, key: true}
+      - {name: patient_id, type: string}
+      - {name: appointment_date, type: date}
+      - {name: status, type: string}
+relationships:
+  - name: HAS_APPOINTMENT
+    from: Patient
+    to: Appointment
+    cardinality: one-to-many
+    join: {from_property: patient_id, to_property: patient_id}
+metrics:
+  - {name: AppointmentCount, concept: Appointment, aggregation: COUNT, description: Number of appointments}
+mappings:
+  Patient: {source: patients.csv}
+  Appointment: {source: appointments.csv}
