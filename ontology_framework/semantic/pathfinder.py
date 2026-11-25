@@ -9,7 +9,7 @@ class PathFinder:
 
     def find_path(self, start: str, end: str):
         if start == end:
-            return [start]
+            return {"concepts": [start], "relationships": []}
         queue = deque([(start, [start], [])])
         visited = {start}
         while queue:
