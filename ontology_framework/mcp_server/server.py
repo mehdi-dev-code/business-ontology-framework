@@ -34,7 +34,8 @@ def create_server(service: OntologyService) -> FastMCP:
 
     @mcp.tool()
     def list_metrics() -> list[dict]:
-        """List the metrics that can be executed, with the properties each can be filtered by."""
+        """List executable metrics, the properties of their own concept, and the properties of related
+        concepts (with the join path) that can be used to filter or group them."""
         return service.list_metrics()
 
     @mcp.tool()
@@ -58,16 +59,22 @@ def create_server(service: OntologyService) -> FastMCP:
         return service.find_path(start_concept, end_concept)
 
     @mcp.tool()
-    def get_metric(metric_name: str, filters_json: str = "[]") -> dict:
-        """Execute a defined metric. filters_json is a JSON list like
-        [{"property": "total", "operator": ">", "value": 3000}]; only properties of the metric's concept
-        and the operators = != > >= < <= contains are accepted."""
-        return service.get_metric(metric_name, parse_json_list(filters_json, "filters_json"))
+    def get_metric(metric_name: str, filters_json: str = "[]", group_by: list[str | dict[str, Any]] | None = None) -> dict:
+        """Execute a defined metric, optionally across related concepts. The ontology's relationships are used
+        to find the joins automatically; nothing is hard-coded.
+        filters_json is a JSON list like [{"property": "Customer.region", "operator": "=", "value": "Punjab"}]
+        (property may be qualified with its concept, or be a synonym; operators: = != > >= < <= contains).
+        group_by is a list such as ["Customer.region"]. If the planner reports that several equally short
+        paths exist, add "via": ["RELATIONSHIP"] to the filter (or {"property": ..., "via": [...]} to group_by).
+        The result includes a `plan` that explains the joins used."""
+        return service.get_metric(metric_name, parse_json_list(filters_json, "filters_json"), group_by)
 
     @mcp.tool()
     def check_answerable(concepts_json: str, metric: str = "") -> dict:
-        """Check whether a question is covered by the ontology. concepts_json is a JSON list of terms
-        (concepts, properties such as "region", relationships or metrics); metric is optional."""
+        """Check whether a question is covered by the ontology. Pass individual terms, not a whole sentence:
+        concepts_json is a JSON list of terms (concepts, properties such as "region", relationships or
+        metrics); metric is optional. The result says whether get_metric can execute it and which join
+        path it would use."""
         return service.check_answerable(parse_json_list(concepts_json, "concepts_json"), metric or None)
 
     @mcp.tool()

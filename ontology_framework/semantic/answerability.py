@@ -1,3 +1,4 @@
+from ..query.planner import PlanningError, QueryPlanner
 from .pathfinder import PathFinder
 from .resolver import TermResolver
 
@@ -10,14 +11,16 @@ class AnswerabilityChecker:
     aggregates) must be connected by declared relationships.
 
     Status values: ANSWERABLE, NOT_ANSWERABLE, AMBIGUOUS (ask the user to clarify).
-    ``executable_by_metric_engine`` says whether the metric engine can run it today: it filters only
-    on properties of the metric's own concept, so cross-concept questions are described but not run.
+    ``executable_by_metric_engine`` says whether the metric engine can run it: the query planner must find
+    an unambiguous relationship path from the metric's concept to every concept a property belongs to.
+    ``query_paths`` shows the join path and whether the property can also be used to group the metric.
     """
 
     def __init__(self, ontology):
         self.ontology = ontology
         self.resolver = TermResolver(ontology)
         self.pathfinder = PathFinder(ontology)
+        self.planner = QueryPlanner(ontology)
         self.metrics = {m.name: m for m in ontology.metrics}
         self.relationships = {r.name: r for r in ontology.relationships}
 
@@ -77,10 +80,20 @@ class AnswerabilityChecker:
         result = {"status": "ANSWERABLE", "reason": "All requested terms are defined and their concepts are connected.",
                   "concepts": needed, "paths": paths, "resolved": resolved}
         if metric_names:
-            foreign = sorted(c for c in property_concepts
-                             if any(c != self.metrics[m].concept for m in metric_names))
-            result["executable_by_metric_engine"] = not foreign
-            if foreign:
-                result["note"] = ("The ontology connects these concepts, but the metric engine cannot yet filter or "
-                                  f"group a metric by properties of other concepts ({', '.join(foreign)}).")
+            query_paths, problems = [], []
+            for name in metric_names:
+                base = self.metrics[name].concept
+                for concept in sorted(c for c in property_concepts if c != base):
+                    try:
+                        path = self.planner.resolve_path(base, concept)
+                    except PlanningError as exc:
+                        problems.append(f"{name} / {concept}: {exc}")
+                        continue
+                    query_paths.append({"metric": name, "concept": concept, "path": path.describe(),
+                                        "can_filter": True, "can_group_by": path.to_one})
+            result["executable_by_metric_engine"] = not problems
+            if query_paths:
+                result["query_paths"] = query_paths
+            if problems:
+                result["note"] = "The metric engine cannot combine these concepts: " + " ".join(problems)
         return result
