@@ -34,16 +34,21 @@ async def main() -> None:
             print(f"- {tool.name}: {tool.description}")
 
         # Smoke-test every registered tool against the included retail demo data.
+        # (tool, arguments, text that must appear in the result)
         calls = [
-            ("get_ontology_overview", {}),
-            ("list_concepts", {}),
-            ("search_concepts", {"term": "Customer"}),
-            ("get_concept", {"concept_name": "Customer"}),
-            ("get_relationships", {"concept_name": "Customer"}),
-            ("find_path", {"start_concept": "Customer", "end_concept": "Order"}),
-            ("get_metric", {"metric_name": "Revenue"}),
-            ("check_answerable", {"concepts_json": '["Customer", "Order"]', "metric": "Revenue"}),
-            ("query_graph", {"concept_name": "Customer", "node_id": "C001", "direction": "out"}),
+            ("get_ontology_overview", {}, "retail"),
+            ("list_concepts", {}, "Customer"),
+            ("list_metrics", {}, "filterable_properties"),
+            ("search_concepts", {"term": "buyer"}, "Customer"),
+            ("get_concept", {"concept_name": "Customer"}, "region"),
+            ("get_relationships", {"concept_name": "buyer"}, "PLACED"),
+            ("find_path", {"start_concept": "buyer", "end_concept": "purchase"}, "Order"),
+            ("get_metric", {"metric_name": "Revenue"}, "15200"),
+            ("get_metric", {"metric_name": "sales",
+                            "filters_json": '[{"property": "total", "operator": ">", "value": 3000}]'}, "12700"),
+            ("check_answerable", {"concepts_json": '["Customer", "region"]', "metric": "Revenue"}, "ANSWERABLE"),
+            ("check_answerable", {"concepts_json": '["Spaceship"]'}, "NOT_ANSWERABLE"),
+            ("query_graph", {"concept_name": "Customer", "node_id": "C001", "direction": "out"}, "O001"),
         ]
 
         available = {tool.name for tool in tools}
@@ -51,7 +56,7 @@ async def main() -> None:
         passed = 0
         failed = 0
 
-        for name, arguments in calls:
+        for name, arguments, expected in calls:
             if name not in available:
                 print(f"[FAIL] {name}: tool was not registered")
                 failed += 1
@@ -60,6 +65,9 @@ async def main() -> None:
                 result = await client.call_tool(name, arguments)
                 if getattr(result, "isError", False):
                     print(f"[FAIL] {name}: {result}")
+                    failed += 1
+                elif expected not in str(result):
+                    print(f"[FAIL] {name}: expected {expected!r} in {result}")
                     failed += 1
                 else:
                     print(f"[PASS] {name}: {result}")
