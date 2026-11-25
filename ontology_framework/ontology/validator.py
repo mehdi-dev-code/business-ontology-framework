@@ -12,12 +12,30 @@ def validate_ontology(ontology: OntologyDefinition) -> list[str]:
             if count > 1:
                 errors.append(f"Duplicate {label} name: '{name}'.")
 
+    if not ontology.concepts:
+        errors.append("Ontology must define at least one concept.")
+
+    # Concepts, relationships and metrics share one vocabulary: a term (name or synonym)
+    # must not point at two different things, or agents cannot resolve it reliably.
+    # (Property names may repeat across concepts; the resolver reports those as ambiguous.)
+    owners: dict[str, set[str]] = {}
+    for kind, items in (("concept", ontology.concepts), ("relationship", ontology.relationships),
+                        ("metric", ontology.metrics)):
+        for item in items:
+            for term in [item.name, *item.synonyms]:
+                owners.setdefault(term.strip().lower(), set()).add(f"{kind} '{item.name}'")
+    for term, who in sorted(owners.items()):
+        if len(who) > 1:
+            errors.append(f"Term '{term}' is used by more than one definition: {', '.join(sorted(who))}.")
+
     concepts = {c.name: c for c in ontology.concepts}
     for concept in ontology.concepts:
         prop_names = [p.name for p in concept.properties]
         for name, count in Counter(prop_names).items():
             if count > 1:
                 errors.append(f"Concept '{concept.name}' has duplicate property '{name}'.")
+        if "concept" in prop_names:
+            errors.append(f"Concept '{concept.name}' uses the reserved property name 'concept'.")
         keys = [p for p in concept.properties if p.key]
         if len(keys) != 1:
             errors.append(f"Concept '{concept.name}' must define exactly one key property; found {len(keys)}.")
@@ -43,9 +61,11 @@ def validate_ontology(ontology: OntologyDefinition) -> list[str]:
         if metric.concept not in concepts:
             errors.append(f"Metric '{metric.name}' references unknown concept '{metric.concept}'.")
             continue
-        if metric.aggregation == "COUNT":
-            continue
         props = {p.name: p for p in concepts[metric.concept].properties}
+        if metric.aggregation == "COUNT":
+            if metric.property and metric.property not in props:
+                errors.append(f"Metric '{metric.name}' references unknown property '{metric.property}' on '{metric.concept}'.")
+            continue
         if not metric.property or metric.property not in props:
             errors.append(f"Metric '{metric.name}' requires a valid property on '{metric.concept}'.")
         elif metric.aggregation in {"SUM", "AVG"} and props[metric.property].type not in {"integer", "number"}:
@@ -59,4 +79,4 @@ def validate_ontology(ontology: OntologyDefinition) -> list[str]:
 def assert_valid_ontology(ontology: OntologyDefinition) -> None:
     errors = validate_ontology(ontology)
     if errors:
-        raise ValueError("Ontology validation failed:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Ontology validation failed:\n- " + "\n- ".join(errors))

@@ -1,0 +1,8 @@
+appointment_id,patient_id,appointment_date,status
+A001,P001,2026-02-02,completed
+A002,P001,2026-02-16,scheduled
+A003,P002,2026-02-03,completed
+A004,P003,2026-02-04,cancelled
+A005,P003,2026-02-18,scheduled
+A006,P004,2026-02-05,completed
+A007,P004,2026-02-19,scheduled

@@ -9,9 +9,9 @@ A reusable, domain-agnostic framework that gives AI agents a structured understa
 - **In-memory graph** with nodes, directed relationships and traversal.
 - **Semantic layer** for exact/synonym/fuzzy term resolution, relationship pathfinding and answerability checks.
 - **Metric engine** using DuckDB and parameterized filters. It does not accept arbitrary SQL from users.
-- **MCP server** with read-only tools for agent clients.
+- **MCP server** with read-only tools for agent clients (any domain via `--ontology/--data`).
 - **CLI**, sample retail data, and retail / healthcare / education ontology templates.
-- **Automated tests**.
+- **Automated tests** and a version history in `CHANGELOG.md`; branching rules in `CONTRIBUTING.md`.
 
 ## Requirements
 
@@ -40,36 +40,58 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## Run the demo
 
-From the project root:
+From the project root (the virtual environment must be active):
 
 ```powershell
-python -m ontology_framework.cli validate --ontology templates/retail/ontology.yaml
-python -m ontology_framework.cli demo --ontology templates/retail/ontology.yaml --data examples/retail
+python -m ontology_framework.cli validate --domain retail
+python -m ontology_framework.cli demo --domain retail
+python -m ontology_framework.cli demo --domain education
+python -m ontology_framework.cli demo --domain retail --metric Revenue --filter "total>3000"
 ```
 
-Run tests:
+`--domain` uses the bundled template and example data (retail, healthcare, education). For your own
+files use `--ontology path\to\ontology.yaml --data path\to\csv_folder`. Add `--strict` to `demo` to fail when
+the data has broken references (for example an order whose `customer_id` matches no customer); without it
+they are printed as warnings.
+
+Run the tests (the tests need `pip install -r requirements-dev.txt`):
 ```powershell
 python -m pytest -v
 ```
 
-Start the MCP server manually (for an MCP host that launches/connects to it):
+Start the MCP server (stdio) for an MCP host such as Claude Desktop:
 ```powershell
-python -m ontology_framework.mcp_server
+python -m ontology_framework.mcp_server                       # retail example
+python -m ontology_framework.mcp_server --ontology templates/education/ontology.yaml --data examples/education
 ```
+The same can be set with the `ONTOLOGY_PATH` and `ONTOLOGY_DATA_DIR` environment variables.
 
-The MCP server uses stdio transport by default. To verify the server locally, stop any manually running server and run this test client from a second terminal (with the project virtual environment activated):
+To verify the server end to end, run the smoke client (it starts its own server process and checks every tool's result):
 ```powershell
 python test_mcp_client.py
 ```
 
-The test client launches its own server subprocess, discovers the registered tools, and smoke-tests them against the included synthetic retail data. It does not connect to a separately running stdio server.
+## MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `get_ontology_overview` | Names of concepts, relationships, metrics; graph size; data warnings |
+| `list_concepts`, `get_concept` | Concept definitions (synonyms accepted) |
+| `list_metrics` | Executable metrics and the properties each can be filtered by |
+| `search_concepts` | Resolve a business term; reports `ambiguous` with candidates instead of guessing |
+| `get_relationships`, `find_path` | Declared relationships and the shortest path between concepts (synonyms accepted) |
+| `get_metric` | Run a declared metric with optional typed filters |
+| `check_answerable` | Is a question (concepts, properties, metrics) covered and connected? |
+| `query_graph` | Nodes directly related to one node |
+
+Expected problems (unknown term, bad filter, unknown node) come back as `{"error": ...}` objects so an agent can recover; invalid JSON arguments raise an error.
 
 ## Example agent questions
 
 - "What is the total revenue?"
 - "What is revenue for orders above 3,000?"
 - "How are customers connected to orders?"
-- "Can this ontology answer a question about customer region?"
+- "Can this ontology answer a question about customer region?" (`check_answerable` with `["Customer", "region"]`: ANSWERABLE, but the metric engine cannot yet filter revenue by region, and says so)
 
 ## Architecture
 
@@ -102,12 +124,15 @@ AI Agent / MCP Client
 - The included graph store is in-memory; data is rebuilt when the process starts.
 - CSV is the implemented source adapter. Database and API adapters are extension points, not included integrations.
 - The MCP server is a local read-only tool server. It does not autonomously make business decisions or write to source systems.
-- Fuzzy matching is a convenience, not proof of semantic equivalence. Review ambiguous matches.
-- The sample datasets are synthetic and only demonstrate the framework.
-- Healthcare and education files are starter ontology templates, not validated real-world clinical or institutional schemas.
-- DuckDB performs analytical queries over loaded data; it is not the graph database.
-- Metric filters currently apply to properties on the metric's own concept. Cross-concept filters (for example, filtering Order revenue by Customer region) are not implemented yet.
+- Fuzzy matching is a convenience, not proof of semantic equivalence. Terms that match several definitions (for example `id`, which every concept has) are returned as `ambiguous`; the client should ask the user.
+- Relationship cardinality is checked when the graph is built and reported as warnings (or errors with `--strict`); it is not enforced as a database constraint.
+- Metric filters currently apply to properties on the metric's own concept. Cross-concept questions (revenue by customer region) are recognised by `check_answerable`, which flags them `executable_by_metric_engine: false`; they cannot be executed yet.
+- The sample datasets are synthetic and only demonstrate the framework. Healthcare and education are starter templates, not validated clinical or institutional schemas.
 - For production use, add authentication/authorization, audit logging, data governance, stronger type validation, deployment monitoring and domain expert review.
+
+## Design references
+
+The course brief points to ModernRelay/omnigraph and NVIDIA/auto-ontology as examples of the ontology-to-knowledge-graph idea. This project is an independent, deliberately small implementation of that idea in Python; it does not copy or depend on their code.
 
 ## Project layout
 
@@ -118,13 +143,14 @@ ontology_framework/
   graph/          # Graph store and graph builder
   semantic/       # Term resolution, paths, answerability
   metrics/        # Safe DuckDB metric execution
-  mcp_server/     # MCP tools
+  service.py      # all tool logic (no MCP dependency)
+  mcp_server/     # MCP tool registration
   cli.py
 templates/
   retail/
   healthcare/
   education/
-examples/retail/
+examples/         # retail, healthcare, education sample CSVs
 tests/
 docs/
 ```
@@ -135,7 +161,7 @@ docs/
 2. Write an `ontology.yaml` using the retail template as a guide.
 3. Add CSV files matching each concept mapping.
 4. Run `validate` to check the ontology and source files.
-5. Use `demo` to build the graph and execute a sample metric.
+5. Use `demo --ontology ... --data ...` to build the graph and run every metric; fix any warnings it prints.
 6. Add domain-specific tests before connecting an agent.
 
 ## License
