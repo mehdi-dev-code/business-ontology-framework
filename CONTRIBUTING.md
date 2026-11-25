@@ -4,7 +4,7 @@
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Released versions only; every release is tagged (`v1.3.0`) |
+| `main` | Released versions only; every release is tagged (`v1.3.1`) |
 | `develop` | Integration branch for the next release |
 | `feature/OFW-<topic>` | One piece of work, branched from `develop`, merged back with `--no-ff` |
 | `release/x.y.z` | Final checks, version bump, changelog; merged to `main` and back to `develop` |
