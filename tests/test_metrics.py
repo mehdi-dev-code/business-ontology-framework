@@ -49,7 +49,7 @@ def test_filter_matching_nothing_gives_none(engine):
 
 
 @pytest.mark.parametrize("bad,message", [
-    ({"property": "region", "operator": "=", "value": "x"}, "not defined on 'Order'"),
+    ({"property": "colour", "operator": "=", "value": "x"}, "not defined on 'Order'"),
     ({"property": "total", "operator": "; DROP TABLE x", "value": 1}, "Unsupported filter operator"),
     ({"property": 'total" OR 1=1 --', "operator": "=", "value": 1}, "not defined"),
     ({"property": "total", "operator": ">", "value": "abc"}, "not a number"),

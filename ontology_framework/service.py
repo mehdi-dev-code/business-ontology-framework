@@ -73,8 +73,24 @@ class OntologyService:
         concepts = {c.name: c for c in self.ontology.concepts}
         return [{"name": m.name, "description": m.description, "synonyms": m.synonyms, "concept": m.concept,
                  "aggregation": m.aggregation, "property": m.property,
-                 "filterable_properties": [p.name for p in concepts[m.concept].properties]}
+                 "filterable_properties": [p.name for p in concepts[m.concept].properties],
+                "related_properties": self._related_properties(m.concept)}
                 for m in self.ontology.metrics]
+
+    def _related_properties(self, base: str) -> list[dict]:
+        """Properties of other concepts the planner can reach from ``base``, with the path and whether
+        they can also be used for group_by."""
+        out = []
+        for concept in self.ontology.concepts:
+            if concept.name == base:
+                continue
+            try:
+                path = self.metrics.planner.resolve_path(base, concept.name)
+            except ValueError:
+                continue
+            out.append({"concept": concept.name, "path": path.describe(), "can_group_by": path.to_one,
+                        "properties": [p.name for p in concept.properties]})
+        return out
 
     def search_concepts(self, term: str) -> dict:
         return self.resolver.resolve(term)
@@ -107,13 +123,13 @@ class OntologyService:
                     "reason": f"No declared relationship path between {start} and {end}."}
         return {"found": True, "start": start, "end": end, **path}
 
-    def get_metric(self, metric_name: str, filters: list | None = None) -> dict:
+    def get_metric(self, metric_name: str, filters: list | None = None, group_by: list | None = None) -> dict:
         r = self.resolver.resolve(metric_name, kinds=["metric"])
         if r["type"] != "metric":
             return {"error": f"'{metric_name}' is not a metric in this ontology.",
                     "metrics": [m.name for m in self.ontology.metrics]}
         try:
-            return self.metrics.execute(r["canonical"], filters or [])
+            return self.metrics.execute(r["canonical"], filters or [], group_by or None)
         except ValueError as exc:
             return {"error": str(exc)}
 
