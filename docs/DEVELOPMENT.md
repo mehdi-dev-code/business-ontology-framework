@@ -8,6 +8,7 @@
 - `OntologyService` (service.py) is the single place where tool behaviour lives. The MCP server only registers it, so new front ends (REST, CLI, notebooks) reuse it.
 - Metric definitions are allowlisted: only declared metrics, properties of the metric's concept and a fixed operator set reach SQL; every value is a bound parameter and is checked against the property type.
 - MCP tools are read-only.
+- `query/planner.py` is pure reasoning (no data, no SQL); `MetricEngine` only compiles its `QueryPlan` into one parameterized statement. See `docs/QUERY_PLANNER.md`.
 
 ## Extending the framework
 
@@ -16,7 +17,7 @@ Implement new adapters that return the same `{concept_name: DataFrame}` structur
 ## Known limitations
 
 - The graph is in memory; joins are index based (linear in rows) and suited to small and medium datasets.
-- Metric filters apply only to columns on the metric's own concept. Cross-concept filters and group-by need a query planner that generates joins along the path `find_path` already returns.
+- The planner supports one metric concept per query, `AND` conditions, and group-by along to-one paths. Metrics spanning several concepts, `OR`, and `HAVING` are not supported.
 - Fuzzy resolution may return a near match. Applications should show `match`/`score` and ask for clarification when a result is `ambiguous`.
 - Cardinality is checked as data-quality warnings, not enforced.
 
