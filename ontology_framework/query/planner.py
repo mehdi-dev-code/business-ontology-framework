@@ -118,7 +118,7 @@ class QueryPlan:
             where = " AND ".join(f"{c.label()} {c.operator} {c.value!r}" for c in conds)
             if path.hops:
                 lines.append(f"Filter {where}: reach {path.end} from {self.base_concept} via {path.describe()} "
-                             f"(a {self.base_concept} row counts once if any related {path.end} matches).")
+                             f"(each {self.base_concept} row counts once, if any related {path.end} matches).")
             else:
                 lines.append(f"Filter {where}: property of the metric's own concept.")
         for g in self.group_by:
