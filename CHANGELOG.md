@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+### Fixed
+- Query plan explanations no longer read "a Order row"; the wording is article-free.
+
 ## 1.3.0
 ### Added
 - **Phase 5: cross-concept reasoning and metric execution.** `ontology_framework/query/planner.py` discovers the join path between a metric's concept and any concept named in a filter or group key, from the declared relationships (either direction), validates properties, operators and values, and produces an explainable `QueryPlan`. Design: `docs/QUERY_PLANNER.md`.
