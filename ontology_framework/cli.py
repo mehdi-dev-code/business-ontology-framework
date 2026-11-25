@@ -9,7 +9,7 @@ from .ontology.validator import validate_ontology
 from .service import OntologyService
 
 ROOT = Path(__file__).resolve().parents[1]
-FILTER_RE = re.compile(r"^\s*(\w+)\s*(>=|<=|!=|=|>|<|~)\s*(.+?)\s*$")
+FILTER_RE = re.compile(r"^\s*([\w.]+)\s*(>=|<=|!=|=|>|<|~)\s*(.+?)\s*$")
 
 
 def parse_filter(text: str) -> dict:
@@ -43,7 +43,9 @@ def main(argv=None) -> int:
         p.add_argument("--data")
         if name == "demo":
             p.add_argument("--metric", help="run only this metric (default: all)")
-            p.add_argument("--filter", action="append", default=[], help="e.g. total>3000 (repeatable)")
+            p.add_argument("--filter", action="append", default=[], help="e.g. total>3000 or Customer.region=Punjab (repeatable)")
+            p.add_argument("--group-by", action="append", default=[], dest="group_by",
+                           help="e.g. Customer.region (repeatable; needs --metric)")
             p.add_argument("--strict", action="store_true", help="fail on broken references in the data")
     args = parser.parse_args(argv)
 
@@ -74,11 +76,16 @@ def main(argv=None) -> int:
     filters = [parse_filter(f) for f in args.filter]
     names = [args.metric] if args.metric else [m.name for m in ontology.metrics]
     for name in names:
-        result = service.get_metric(name, filters if args.metric else [])
+        result = service.get_metric(name, filters if args.metric else [], args.group_by if args.metric else None)
         print(f"\n{name}:")
+        plan = result.pop("plan", None)
         print(result)
-    if filters and not args.metric:
-        print("\n(--filter is only applied together with --metric)")
+        if plan and (plan["filters"] or plan["group_by"]):
+            print("Plan:")
+            for line in plan["explanation"]:
+                print(f"  - {line}")
+    if (filters or args.group_by) and not args.metric:
+        print("\n(--filter and --group-by are only applied together with --metric)")
     return 0
 
 

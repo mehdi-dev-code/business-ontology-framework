@@ -74,12 +74,29 @@ def test_metric_concept_must_be_connected(onto):
     assert bad["status"] == "NOT_ANSWERABLE" and "No relationship path" in bad["reason"]
 
 
-def test_cross_concept_metric_is_described_but_flagged_not_executable(onto):
+def test_cross_concept_metric_is_executable_and_shows_its_join_path(onto):
     r = AnswerabilityChecker(onto).check(["Customer.region"], "Revenue")
-    assert r["status"] == "ANSWERABLE"
-    assert r["executable_by_metric_engine"] is False and "Customer" in r["note"]
+    assert r["status"] == "ANSWERABLE" and r["executable_by_metric_engine"] is True and "note" not in r
+    assert r["query_paths"] == [{"metric": "Revenue", "concept": "Customer", "path": "Order <-[PLACED]- Customer",
+                                 "can_filter": True, "can_group_by": True}]
     own = AnswerabilityChecker(onto).check(["Order.total"], "Revenue")
-    assert own["executable_by_metric_engine"] is True
+    assert own["executable_by_metric_engine"] is True and "query_paths" not in own
+
+
+def test_ambiguous_join_path_is_not_executable_until_disambiguated():
+    from ontology_framework.ontology.models import OntologyDefinition
+    o = OntologyDefinition.model_validate({
+        "ontology": "two_routes",
+        "concepts": [{"name": "Customer", "properties": [{"name": "id", "key": True}, {"name": "city"}]},
+                     {"name": "Order", "properties": [{"name": "id", "key": True}, {"name": "b"}, {"name": "s"},
+                                                      {"name": "total", "type": "number"}]}],
+        "relationships": [
+            {"name": "BILLED_TO", "from": "Customer", "to": "Order", "join": {"from_property": "id", "to_property": "b"}},
+            {"name": "SHIPPED_TO", "from": "Customer", "to": "Order", "join": {"from_property": "id", "to_property": "s"}}],
+        "metrics": [{"name": "Revenue", "concept": "Order", "aggregation": "SUM", "property": "total"}]})
+    r = AnswerabilityChecker(o).check(["Customer.city"], "Revenue")
+    assert r["status"] == "ANSWERABLE" and r["executable_by_metric_engine"] is False
+    assert "Ambiguous" in r["note"] and "via" in r["note"]
 
 
 def test_metric_as_term_and_synonyms(onto):

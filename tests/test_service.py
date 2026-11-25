@@ -50,13 +50,13 @@ def test_find_path_resolves_synonyms(svc):
 def test_get_metric_with_synonym_filters_and_errors(svc):
     assert svc.get_metric("sales")["value"] == 15200
     assert svc.get_metric("Revenue", [{"property": "total", "operator": ">", "value": 3000}])["value"] == 12700
-    assert "not defined on 'Order'" in svc.get_metric("Revenue", [{"property": "region", "operator": "=", "value": "x"}])["error"]
+    assert "not defined on 'Order'" in svc.get_metric("Revenue", [{"property": "colour", "operator": "=", "value": "x"}])["error"]
     assert svc.get_metric("Profit")["metrics"] == ["Revenue"]
 
 
 def test_check_answerable_region_question(svc):
     r = svc.check_answerable(["customer region"], "Revenue")
-    assert r["status"] == "ANSWERABLE" and r["executable_by_metric_engine"] is False
+    assert r["status"] == "ANSWERABLE" and r["executable_by_metric_engine"] is True
 
 
 def test_query_graph(svc):
