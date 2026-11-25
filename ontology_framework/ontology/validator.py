@@ -34,6 +34,8 @@ def validate_ontology(ontology: OntologyDefinition) -> list[str]:
         for name, count in Counter(prop_names).items():
             if count > 1:
                 errors.append(f"Concept '{concept.name}' has duplicate property '{name}'.")
+        if "concept" in prop_names:
+            errors.append(f"Concept '{concept.name}' uses the reserved property name 'concept'.")
         keys = [p for p in concept.properties if p.key]
         if len(keys) != 1:
             errors.append(f"Concept '{concept.name}' must define exactly one key property; found {len(keys)}.")

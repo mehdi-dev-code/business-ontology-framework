@@ -9,7 +9,7 @@ class MemoryGraphStore(GraphStore):
         ref = (concept, str(node_id))
         if ref in self.nodes:
             raise ValueError(f"Duplicate node: {concept}:{node_id}")
-        self.nodes[ref] = {"concept": concept, "id": str(node_id), **properties}
+        self.nodes[ref] = {**properties, "concept": concept, "id": str(node_id)}
 
     def add_edge(self, relationship, from_ref, to_ref, properties=None):
         if from_ref not in self.nodes:
