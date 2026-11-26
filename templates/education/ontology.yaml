@@ -33,6 +33,8 @@ relationships:
     join: {from_property: course_id, to_property: course_id}
 metrics:
   - {name: EnrollmentCount, concept: Enrollment, aggregation: COUNT, description: Number of enrollments}
+  - {name: StudentCount, concept: Student, aggregation: COUNT, description: Number of students}
+
 mappings:
   Student: {source: students.csv}
   Course: {source: courses.csv}
