@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "business-ontology-framework"
-version = "1.3.2"
+version = "1.4.0"
 description = "A reusable ontology and semantic knowledge framework for AI agents"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,6 +26,9 @@ ontology-framework = "ontology_framework.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["ontology_framework*"]
+
+[tool.setuptools.package-data]
+"ontology_framework.web" = ["static/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

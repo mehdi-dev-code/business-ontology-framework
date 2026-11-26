@@ -74,6 +74,35 @@ To verify the server end to end, run the smoke client (it starts its own server 
 python test_mcp_client.py
 ```
 
+## Browser interface
+
+The framework can be explored in a browser, not only in a terminal. Nothing extra needs installing.
+
+```powershell
+python -m ontology_framework.web --open
+```
+
+This serves a local page at http://127.0.0.1:8000 with the retail, healthcare and education domains. Options:
+
+| Option | Meaning |
+| --- | --- |
+| `--domain education` | Domain shown first |
+| `--ontology path\to\ontology.yaml --data path\to\csv_folder` | Serve your own ontology instead of the bundled domains |
+| `--port 8010` | Use another port if 8000 is busy |
+| `--strict` | Refuse to start if the data has broken references |
+| `--open` | Open the page in your default browser |
+
+What the page shows:
+
+- **Ontology map:** concepts as cards and relationships as arrows, drawn from the YAML. Select a card to read its properties, synonyms, relationships, metrics and data file. The YAML itself is one click away.
+- **Ask a question:** choose a metric, add filters on related concepts and split it into groups. The page shows the answer, the join path that produced it, and the exact MCP call an agent would send.
+- **Terms and paths:** look up a business word ("client", "territory"), see how ambiguity is reported, and find the declared path between two concepts.
+- **Can it be answered?:** `check_answerable` with a clear status (answerable, not answerable, ambiguous).
+- **Browse the data:** the CSV rows behind each concept and the records linked to any row in the knowledge graph.
+- **Agent calls:** the ten read-only tools and a log of every call made in the session.
+
+The page calls the same `OntologyService` methods as the MCP server, so what you see is what an agent gets. It is read-only. The server only runs the ten known tools, checks every argument, accepts JSON only, and listens on localhost with a `Host` header check. It has no login, so do not expose it with `--host 0.0.0.0` on an untrusted network.
+
 ## MCP tools
 
 | Tool | Purpose |
@@ -152,6 +181,7 @@ ontology_framework/
   metrics/        # Safe DuckDB metric execution from query plans
   service.py      # all tool logic (no MCP dependency)
   mcp_server/     # MCP tool registration
+  web/            # Browser interface (stdlib server and one static page)
   cli.py
 templates/
   retail/
