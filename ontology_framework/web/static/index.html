@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Ontology Framework</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f1; --panel: #ffffff; --ink: #17212b; --muted: #55616d; --line: #d6dad1; --soft: #eceee8;
+  --accent: #0a6b66; --accent-ink: #ffffff; --hot: #c2410c; --hot-bg: #fdeadf;
+  --ok: #17794a; --ok-bg: #e1f2e8; --warn: #86570a; --warn-bg: #fbefd0; --bad: #b3261e; --bad-bg: #fbe3e0;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161b; --panel: #192027; --ink: #e8ecef; --muted: #9ba7b2; --line: #2d3740; --soft: #212a32;
+    --accent: #4fc4bc; --accent-ink: #062321; --hot: #ff9a63; --hot-bg: #3a2418;
+    --ok: #62d394; --ok-bg: #16301f; --warn: #f0c060; --warn-bg: #352a10; --bad: #ff8d84; --bad-bg: #3a1a18;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 12px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+.page { max-width: 1240px; margin: 0 auto; padding: 22px 20px 56px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.2; margin: 0; }
+h1 { font-size: 26px; } h2 { font-size: 21px; } h3 { font-size: 16.5px; }
+p { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; justify-content: space-between; padding-bottom: 16px; }
+.brand p { color: var(--muted); max-width: 52ch; margin-top: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+select, input[type=text] {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 38px; color: var(--ink);
+}
+select { padding-right: 28px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font-size: 13px; color: var(--muted); }
+.stat b { color: var(--ink); font-size: 15px; margin-right: 4px; }
+.stat.warn { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.stat.warn b { color: var(--warn); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 20px; }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 14px; cursor: pointer; color: var(--muted); font-weight: 600; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+.tab .badge { background: var(--soft); border-radius: 10px; padding: 0 7px; margin-left: 6px; font-size: 12px; color: var(--muted); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.panel + .panel { margin-top: 18px; }
+.lede { color: var(--muted); max-width: 70ch; margin: 6px 0 14px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+.grid2 > .panel + .panel { margin-top: 0; }
+.askgrid { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.askgrid > .panel + .panel { margin-top: 0; }
+@media (max-width: 920px) { .grid2, .askgrid { grid-template-columns: 1fr; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13.5px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tag { display: inline-block; background: var(--soft); border-radius: 4px; padding: 1px 8px; font-size: 13px; margin: 0 4px 4px 0; }
+.tag.key { background: var(--accent); color: var(--accent-ink); }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; min-height: 38px; }
+.btn.secondary { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+.btn.small { padding: 4px 10px; min-height: 30px; font-size: 13px; }
+.btn:disabled { opacity: .55; cursor: progress; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.stack { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stack > * { min-width: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+label.lbl { display: block; font-weight: 600; font-size: 13.5px; margin-bottom: 5px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--soft); position: sticky; top: 0; }
+.scroll { overflow: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 6px; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: var(--soft); } tr.picked td { background: var(--hot-bg); }
+pre, code { font-family: var(--mono); font-size: 13px; }
+pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow: auto; margin: 0; max-height: 360px; }
+details { margin-top: 14px; } summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+
+.notice { border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid; }
+.notice.warn { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.notice.bad { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.notice.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.notice.hot { background: var(--hot-bg); border-color: var(--hot); color: var(--hot); }
+.notice ul { margin: 4px 0 0; padding-left: 20px; }
+
+svg.map { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.map .card { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.map .node { cursor: pointer; }
+.map .node:hover .card { stroke: var(--accent); }
+.map .node.sel .card { stroke: var(--accent); stroke-width: 3; }
+.map .node.hot .card { stroke: var(--hot); stroke-width: 3; fill: var(--hot-bg); }
+.map .cname { font: 700 19px var(--serif); fill: var(--ink); }
+.map .cmeta { font: 13px var(--sans); fill: var(--muted); }
+.map .edge { fill: none; stroke: var(--muted); stroke-width: 1.8; }
+.map .edge.hot { stroke: var(--hot); stroke-width: 3.2; }
+.map .pill { fill: var(--panel); stroke: var(--line); }
+.map .pill.hot { stroke: var(--hot); }
+.map .rname { font: 600 13.5px var(--sans); fill: var(--ink); }
+.map .rcard { font: 12px var(--sans); fill: var(--muted); }
+.map .arrow { fill: var(--muted); } .map .arrow.hot { fill: var(--hot); }
+
+.big { font: 700 44px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+.bars { display: grid; gap: 6px; margin-top: 12px; }
+.bar { display: grid; grid-template-columns: minmax(80px, 180px) 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.bar i { display: block; height: 14px; background: var(--accent); border-radius: 3px; min-width: 2px; }
+.path { font-family: var(--mono); font-size: 13px; background: var(--soft); border-radius: 4px; padding: 3px 8px; display: inline-block; margin: 2px 6px 2px 0; }
+ol.steps { margin: 6px 0 0; padding-left: 22px; } ol.steps li { margin-bottom: 4px; }
+.status { display: inline-block; font-weight: 700; border-radius: 6px; padding: 4px 12px; }
+.status.ANSWERABLE { background: var(--ok-bg); color: var(--ok); }
+.status.NOT_ANSWERABLE { background: var(--bad-bg); color: var(--bad); }
+.status.AMBIGUOUS { background: var(--warn-bg); color: var(--warn); }
+.callhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.callhead code { font-weight: 700; }
+.filter { display: grid; grid-template-columns: 1fr 96px; gap: 8px; margin-bottom: 4px; }
+.filter .val { grid-column: 1 / -1; display: flex; gap: 8px; }
+.filter .val input { flex: 1; min-width: 0; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+.empty { color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 22px; text-align: center; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .tab, .chip, .btn { transition: background-color .12s, border-color .12s; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <h1>Business Ontology Framework</h1>
+      <p>A shared description of what a business's words mean, so an AI agent can ask about the data without guessing.</p>
+    </div>
+    <div class="controls">
+      <div class="field"><label for="domain">Business domain</label><select id="domain"></select></div>
+      <div class="stats" id="stats" aria-live="polite"></div>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs" aria-label="Sections"></nav>
+  <main id="view" tabindex="-1"></main>
+  <footer>Read-only: this page only reads the ontology and CSV files on this computer. It calls the same functions as the MCP server.</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ------------------------------------------------------------------ tiny DOM helpers (text is never parsed as HTML)
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = (sel, root = document) => root.querySelector(sel);
+const DIRECT = new Set(['value', 'checked', 'disabled', 'selected', 'open', 'hidden']);
+
+function setProps(el, props) {
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.setAttribute('class', v);
+    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+    else if (k === 'value') continue;                 // applied after children exist (needed for <select>)
+    else if (DIRECT.has(k)) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+}
+function addKids(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k === null || k === undefined || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+}
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  setProps(el, props); addKids(el, kids);
+  if (props && props.value !== undefined && props.value !== null) el.value = props.value;
+  return el;
+}
+function s(tag, props, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  setProps(el, props); addKids(el, kids);
+  return el;
+}
+const fmt = n => typeof n === 'number' ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(n) : String(n);
+const pretty = v => JSON.stringify(v, null, 2);
+
+// ------------------------------------------------------------------ state and API
+const S = { domains: [], domain: null, data: null, tab: 'map', selected: null, highlight: null,
+            log: [], callId: 0, ask: null, terms: {}, check: {}, browse: {}, loadError: null };
+const TABS = [['map', 'Ontology map'], ['ask', 'Ask a question'], ['terms', 'Terms and paths'],
+              ['check', 'Can it be answered?'], ['data', 'Browse the data'], ['agent', 'Agent calls']];
+
+async function getJSON(url) {
+  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  const d = await r.json().catch(() => ({ error: 'The server sent an unreadable response.' }));
+  if (!r.ok) throw new Error(d.error || `Request failed (${r.status})`);
+  return d;
+}
+
+// The MCP tools take two arguments as JSON text; show exactly what an MCP client would send.
+function mcpArgs(tool, args) {
+  const a = { ...args };
+  if (tool === 'get_metric') {
+    const out = { metric_name: a.metric_name, filters_json: JSON.stringify(a.filters || []) };
+    if (a.group_by && a.group_by.length) out.group_by = a.group_by;
+    if (a.explain_only) out.explain_only = true;
+    return out;
+  }
+  if (tool === 'check_answerable') {
+    const out = { concepts_json: JSON.stringify(a.terms || []) };
+    if (a.metric) out.metric = a.metric;
+    return out;
+  }
+  return a;
+}
+
+async function callTool(tool, args = {}) {
+  const entry = { id: ++S.callId, time: new Date(), tool, args: mcpArgs(tool, args), ms: 0, ok: true, result: null };
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/api/call', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                         body: JSON.stringify({ domain: S.domain, tool, args }) });
+    const d = await r.json().catch(() => ({ error: 'The server sent an unreadable response.' }));
+    if (!r.ok) throw new Error(d.error || `Request failed (${r.status})`);
+    entry.result = d.result;
+    return d.result;
+  } catch (e) {
+    entry.ok = false; entry.result = { error: e.message };
+    throw e;
+  } finally {
+    entry.ms = Math.round(performance.now() - t0);
+    S.log.unshift(entry); if (S.log.length > 100) S.log.pop();
+    const b = $('#calls-badge'); if (b) b.textContent = S.log.length;
+  }
+}
+
+// ------------------------------------------------------------------ loading
+async function init() {
+  try {
+    const info = await getJSON('/api/domains');
+    S.domains = info.domains;
+    const sel = $('#domain');
+    sel.replaceChildren(...info.domains.map(d => h('option', { value: d.id }, d.label)));
+    sel.addEventListener('change', () => loadDomain(sel.value));
+    sel.value = info.default;
+    renderTabs();
+    await loadDomain(info.default);
+  } catch (e) {
+    S.loadError = e.message; renderView();
+  }
+}
+
+async function loadDomain(id) {
+  S.domain = id; S.data = null; S.loadError = null; renderView();
+  try {
+    const d = await getJSON('/api/state?domain=' + encodeURIComponent(id));
+    S.data = d;
+    S.concepts = new Map(d.ontology.concepts.map(c => [c.name, c]));
+    S.metricInfo = new Map(d.metrics.map(m => [m.name, m]));
+    S.selected = d.ontology.concepts.length ? d.ontology.concepts[0].name : null;
+    S.highlight = null; S.ask = newAsk(); S.terms = {}; S.check = {};
+    S.browse = { concept: S.selected, record: null, related: null };
+    renderStats(); renderTabs(); renderView();
+  } catch (e) {
+    S.loadError = e.message; renderView();
+  }
+}
+
+function renderStats() {
+  const o = S.data.ontology, g = S.data.overview.graph || {}, w = (S.data.overview.data_warnings || []).length;
+  const stat = (n, label, cls) => h('span', { class: 'stat' + (cls ? ' ' + cls : '') }, h('b', {}, n), n === 1 ? label.replace(/s$/, '').replace('metric', 'metric') : label);
+  const stats = [stat(o.concepts.length, 'concepts'), stat(o.relationships.length, 'relationships'),
+    stat(o.metrics.length, 'metrics'), stat(g.node_count ?? 0, 'records'), stat(g.edge_count ?? 0, 'links')];
+  if (w) stats.push(stat(w, 'data warnings', 'warn'));
+  $('#stats').replaceChildren(...stats);
+}
+
+function renderTabs() {
+  $('#tabs').replaceChildren(...TABS.map(([id, label]) =>
+    h('button', { class: 'tab', role: 'tab', id: 'tab-' + id, 'aria-selected': String(S.tab === id),
+                  on: { click: () => { S.tab = id; renderTabs(); renderView(); } } },
+      label, id === 'agent' ? h('span', { class: 'badge', id: 'calls-badge' }, S.log.length) : null)));
+}
+
+function renderView() {
+  const view = $('#view');
+  if (S.loadError) {
+    view.replaceChildren(h('div', { class: 'notice bad' }, 'Could not load the ontology: ' + S.loadError));
+    return;
+  }
+  if (!S.data) { view.replaceChildren(h('p', { class: 'muted' }, 'Loading…')); return; }
+  const builders = { map: mapTab, ask: askTab, terms: termsTab, check: checkTab, data: dataTab, agent: agentTab };
+  view.replaceChildren(builders[S.tab]());
+}
+
+function highlightMap(rels, concepts, label) {
+  S.highlight = { rels: new Set(rels), concepts: new Set(concepts), label };
+  S.tab = 'map'; renderTabs(); renderView(); window.scrollTo({ top: 0 });
+}
+
+// ------------------------------------------------------------------ tab 1: ontology map
+function drawMap() {
+  const ont = S.data.ontology, counts = (S.data.overview.graph || {}).concept_counts || {};
+  const concepts = ont.concepts, n = concepts.length;
+  const W = 780, H = n <= 3 ? 380 : 500, hl = S.highlight;
+  const nodes = new Map();
+  concepts.forEach((c, i) => {
+    const hw = Math.max(78, (c.name.length * 11 + 36) / 2), hh = 36;
+    const rx = W / 2 - hw - 40, ry = H / 2 - 80, ang = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(n, 1);
+    nodes.set(c.name, n === 1 ? { x: W / 2, y: H / 2, hw, hh } : { x: W / 2 + rx * Math.cos(ang), y: H / 2 + ry * Math.sin(ang), hw, hh });
+  });
+  const svg = s('svg', { class: 'map', viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': 'Diagram of the ontology: concepts as cards and relationships as arrows' },
+    s('defs', {},
+      s('marker', { id: 'ah', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '8', markerHeight: '8', orient: 'auto' }, s('path', { d: 'M0,0 L10,5 L0,10 z', class: 'arrow' })),
+      s('marker', { id: 'ahh', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto' }, s('path', { d: 'M0,0 L10,5 L0,10 z', class: 'arrow hot' }))));
+
+  const clip = (nd, to) => {
+    const dx = to.x - nd.x, dy = to.y - nd.y;
+    const t = Math.min(dx ? (nd.hw + 3) / Math.abs(dx) : Infinity, dy ? (nd.hh + 3) / Math.abs(dy) : Infinity);
+    return { x: nd.x + dx * t, y: nd.y + dy * t };
+  };
+  const pairs = new Map();
+  ont.relationships.forEach(r => {
+    const key = [r.from_concept, r.to_concept].sort().join('|');
+    if (!pairs.has(key)) pairs.set(key, []);
+    pairs.get(key).push(r);
+  });
+  const edgesLayer = s('g', {}), labelsLayer = s('g', {}), nodesLayer = s('g', {});
+  for (const [key, list] of pairs) {
+    list.forEach((r, i) => {
+      const a = nodes.get(r.from_concept), b = nodes.get(r.to_concept);
+      if (!a || !b) return;
+      const hot = hl && hl.rels.has(r.name);
+      let d, lx, ly;
+      if (a === b) {
+        d = `M${a.x + a.hw * 0.4},${a.y - a.hh} C${a.x + a.hw * 0.4},${a.y - a.hh - 55} ${a.x - a.hw * 0.4},${a.y - a.hh - 55} ${a.x - a.hw * 0.4},${a.y - a.hh - 3}`;
+        lx = a.x; ly = a.y - a.hh - 46;
+      } else {
+        const [first, second] = key.split('|'), A = nodes.get(first), B = nodes.get(second);
+        const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+        const off = (i - (list.length - 1) / 2) * 64;
+        const c = { x: mx + (-(B.y - A.y) / len) * off * 2, y: my + ((B.x - A.x) / len) * off * 2 };
+        const p1 = clip(a, c), p2 = clip(b, c);
+        d = `M${p1.x},${p1.y} Q${c.x},${c.y} ${p2.x},${p2.y}`;
+        lx = 0.25 * p1.x + 0.5 * c.x + 0.25 * p2.x; ly = 0.25 * p1.y + 0.5 * c.y + 0.25 * p2.y;
+      }
+      edgesLayer.append(s('path', { class: 'edge' + (hot ? ' hot' : ''), d, 'marker-end': `url(#${hot ? 'ahh' : 'ah'})` }));
+      const w = Math.max(r.name.length * 8.4, r.cardinality.length * 6.6) + 20;
+      labelsLayer.append(s('g', {},
+        s('rect', { class: 'pill' + (hot ? ' hot' : ''), x: lx - w / 2, y: ly - 20, width: w, height: 40, rx: 6 }),
+        s('text', { class: 'rname', x: lx, y: ly - 3, 'text-anchor': 'middle' }, r.name),
+        s('text', { class: 'rcard', x: lx, y: ly + 13, 'text-anchor': 'middle' }, r.cardinality)));
+    });
+  }
+  concepts.forEach(c => {
+    const nd = nodes.get(c.name), rows = counts[c.name] ?? 0;
+    const cls = 'node' + (S.selected === c.name ? ' sel' : '') + (hl && hl.concepts.has(c.name) ? ' hot' : '');
+    const pick = () => { S.selected = c.name; renderView(); const el = document.querySelector(`[data-concept="${CSS.escape(c.name)}"]`); if (el) el.focus(); };
+    nodesLayer.append(s('g', { class: cls, tabindex: '0', role: 'button', 'data-concept': c.name,
+        'aria-label': `${c.name}: ${c.properties.length} properties, ${rows} records`,
+        on: { click: pick, keydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } } } },
+      s('rect', { class: 'card', x: nd.x - nd.hw, y: nd.y - nd.hh, width: nd.hw * 2, height: nd.hh * 2, rx: 8 }),
+      s('text', { class: 'cname', x: nd.x, y: nd.y - 3, 'text-anchor': 'middle' }, c.name),
+      s('text', { class: 'cmeta', x: nd.x, y: nd.y + 19, 'text-anchor': 'middle' }, `${c.properties.length} properties, ${rows} records`)));
+  });
+  svg.append(edgesLayer, labelsLayer, nodesLayer);
+  return svg;
+}
+
+function mapTab() {
+  const d = S.data, warnings = d.overview.data_warnings || [];
+  const left = h('section', { class: 'panel' },
+    h('h2', {}, 'What the business talks about'),
+    h('p', { class: 'lede' }, 'Each card is a concept. Each arrow is a relationship written in the ontology file and points from the first concept to the second. Select a card to read its definition.'),
+    S.highlight ? h('div', { class: 'notice hot row' }, h('span', {}, 'Highlighted on the map: ' + S.highlight.label + '.'),
+      h('button', { class: 'btn secondary small', on: { click: () => { S.highlight = null; renderView(); } } }, 'Clear highlight')) : null,
+    drawMap(),
+    d.yaml ? h('details', {}, h('summary', {}, 'Show the ontology file (YAML)'), h('pre', {}, d.yaml)) : null);
+  return h('div', {},
+    warnings.length ? h('div', { class: 'notice warn' }, h('b', {}, 'The data has problems the graph builder reported:'), h('ul', {}, warnings.map(w => h('li', {}, w)))) : null,
+    h('div', { class: 'grid2' }, left, h('section', { class: 'panel' }, conceptDetail())));
+}
+
+function relSentence(r) {
+  return h('div', { class: 'small', style: 'margin-bottom:10px' },
+    h('b', {}, `${r.from_concept} → ${r.to_concept}`), ` via ${r.name} (${r.cardinality}). `,
+    h('span', { class: 'muted' }, `Joined where ${r.from_concept}.${r.join.from_property} = ${r.to_concept}.${r.join.to_property}.`),
+    r.description ? h('div', { class: 'muted' }, r.description) : null);
+}
+
+function conceptDetail() {
+  const c = S.concepts.get(S.selected);
+  if (!c) return h('p', { class: 'empty' }, 'This ontology has no concepts yet.');
+  const ont = S.data.ontology, rows = ((S.data.overview.graph || {}).concept_counts || {})[c.name] ?? 0;
+  const rels = ont.relationships.filter(r => r.from_concept === c.name || r.to_concept === c.name);
+  const mets = ont.metrics.filter(m => m.concept === c.name);
+  const src = (ont.mappings[c.name] || {}).source;
+  return h('div', { class: 'stack' },
+    h('div', {}, h('h2', {}, c.name), c.description ? h('p', { class: 'muted' }, c.description) : null),
+    c.synonyms.length ? h('div', {}, h('label', { class: 'lbl' }, 'Also called'), c.synonyms.map(x => h('span', { class: 'tag' }, x))) : null,
+    h('div', {}, h('label', { class: 'lbl' }, `Properties (${c.properties.length})`),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Type'), h('th', {}, 'Also called'))),
+        h('tbody', {}, c.properties.map(p => h('tr', {}, h('td', {}, p.name, ' ', p.key ? h('span', { class: 'tag key' }, 'key') : null),
+          h('td', {}, p.type), h('td', { class: 'muted' }, p.synonyms.join(', ') || '–')))))),
+    h('div', {}, h('label', { class: 'lbl' }, 'Relationships'), rels.length ? rels.map(relSentence) : h('p', { class: 'muted small' }, 'This concept is not connected to any other concept, so no question can combine it with them.')),
+    mets.length ? h('div', {}, h('label', { class: 'lbl' }, 'Metrics defined on it'),
+      mets.map(m => h('div', { class: 'small', style: 'margin-bottom:6px' }, h('b', {}, m.name), ` = ${m.aggregation}(${m.property || '*'}). `, h('span', { class: 'muted' }, m.description || '')))) : null,
+    h('p', { class: 'small muted' }, src ? `Data: ${src} (${rows} records)` : 'No data file is mapped to this concept.'));
+}
+
+// ------------------------------------------------------------------ tab 2: ask a question
+const PRESETS = {
+  retail: [
+    ['Total revenue', { metric: 'Revenue' }],
+    ['Revenue from customers in Punjab', { metric: 'Revenue', filters: [['Customer.region', '=', 'Punjab']] }],
+    ['Revenue by customer region', { metric: 'Revenue', group: ['Customer.region'] }],
+    ['Revenue from orders above 3,000', { metric: 'Revenue', filters: [['Order.total', '>', '3000']] }]],
+  education: [
+    ['How many enrollments?', { metric: 'EnrollmentCount' }],
+    ['Enrollments by student program', { metric: 'EnrollmentCount', group: ['Student.program'] }],
+    ['Students with an A in Databases', { metric: 'StudentCount', filters: [['Enrollment.grade', '=', 'A'], ['Course.title', '=', 'Databases']] }]],
+  healthcare: [
+    ['How many appointments?', { metric: 'AppointmentCount' }],
+    ['Appointments by patient city', { metric: 'AppointmentCount', group: ['Patient.city'] }],
+    ['Patients with a completed appointment', { metric: 'PatientCount', filters: [['Appointment.status', '=', 'completed']] }]]
+};
+
+function newAsk() {
+  const first = S.data.metrics[0];
+  return { metric: first ? first.name : null, group: new Set(), filters: [], busy: false, out: null, error: null };
+}
+
+function askModel(metricName) {
+  const m = S.metricInfo.get(metricName), base = S.concepts.get(m.concept);
+  const own = base.properties.map(p => ({ ref: `${base.name}.${p.name}`, concept: base.name, prop: p.name, path: null, type: p.type }));
+  const related = [];
+  (m.related_properties || []).forEach(rp => rp.properties.forEach(p => {
+    const def = S.concepts.get(rp.concept).properties.find(x => x.name === p);
+    related.push({ ref: `${rp.concept}.${p}`, concept: rp.concept, prop: p, path: rp.path, groupable: rp.can_group_by, type: def ? def.type : 'string' });
+  }));
+  return { m, base, filterable: [...own, ...related], groupable: [...own, ...related.filter(r => r.groupable)] };
+}
+
+function applyPreset(p) {
+  const a = S.ask; a.metric = p.metric; a.group = new Set(p.group || []);
+  a.filters = (p.filters || []).map(([ref, op, value]) => ({ ref, op, value }));
+  a.out = null; a.error = null; renderView();
+  runAsk(false);
+}
+
+async function runAsk(explain) {
+  const a = S.ask;
+  a.error = null;
+  const bad = a.filters.findIndex(f => String(f.value).trim() === '');
+  if (bad >= 0) { a.error = `Filter ${bad + 1} needs a value.`; renderView(); return; }
+  const req = { metric_name: a.metric,
+    filters: a.filters.map(f => ({ property: f.ref, operator: f.op, value: f.op === 'in' ? String(f.value).split(',').map(x => x.trim()).filter(Boolean) : String(f.value).trim() })),
+    group_by: [...a.group], explain_only: !!explain };
+  a.busy = true; renderView();
+  try {
+    a.out = { req, res: await callTool('get_metric', req) };
+  } catch (e) { a.error = e.message; a.out = null; }
+  a.busy = false; renderView();
+}
+
+function askTab() {
+  const a = S.ask, d = S.data;
+  if (!d.metrics.length) return h('div', { class: 'empty' }, 'This ontology defines no metrics, so there is nothing to calculate. Add one under "metrics" in the ontology file.');
+  const model = askModel(a.metric);
+  const presets = PRESETS[d.ontology.ontology] || d.metrics.map(m => [m.name, { metric: m.name }]);
+  const form = h('section', { class: 'panel stack' },
+    h('div', {}, h('h2', {}, 'Ask a question'), h('p', { class: 'lede' }, 'Pick a metric, then narrow it with filters or split it into groups. The relationship path between concepts is found for you.')),
+    h('div', {}, h('label', { class: 'lbl' }, 'Try an example'),
+      h('div', { class: 'chips' }, presets.filter(([, p]) => S.metricInfo.has(p.metric)).map(([label, p]) => h('button', { class: 'chip', on: { click: () => applyPreset(p) } }, label)))),
+    h('div', {}, h('label', { class: 'lbl', for: 'metric' }, 'What do you want to measure?'),
+      h('select', { id: 'metric', value: a.metric, on: { change: e => { a.metric = e.target.value; a.group = new Set(); a.filters = []; a.out = null; a.error = null; renderView(); } } },
+        d.metrics.map(m => h('option', { value: m.name }, m.name))),
+      h('p', { class: 'hint', style: 'margin-top:6px' }, `${model.m.aggregation}(${model.m.property || '*'}) over ${model.m.concept}. ${model.m.description || ''}`)),
+    h('div', {}, h('label', { class: 'lbl' }, 'Split the result by (optional)'),
+      h('div', { class: 'chips' }, model.groupable.map(g => h('button', { class: 'chip', 'aria-pressed': String(a.group.has(g.ref)),
+        title: g.path ? 'Reached through ' + g.path : 'Property of ' + model.base.name,
+        on: { click: () => { a.group.has(g.ref) ? a.group.delete(g.ref) : a.group.add(g.ref); renderView(); } } }, g.ref))),
+      h('p', { class: 'hint', style: 'margin-top:6px' }, 'Only properties where each row belongs to exactly one group are offered; otherwise totals would be counted twice.')),
+    h('div', {}, h('label', { class: 'lbl' }, 'Filters (all must hold)'),
+      a.filters.map((f, i) => {
+        const opt = model.filterable.find(o => o.ref === f.ref) || model.filterable[0];
+        return h('div', {},
+          h('div', { class: 'filter' },
+            h('select', { 'aria-label': `Filter ${i + 1} property`, value: f.ref, on: { change: e => { f.ref = e.target.value; renderView(); } } }, model.filterable.map(o => h('option', { value: o.ref }, o.ref))),
+            h('select', { 'aria-label': `Filter ${i + 1} operator`, value: f.op, on: { change: e => { f.op = e.target.value; renderView(); } } },
+              ['=', '!=', '>', '>=', '<', '<=', 'contains', 'in'].map(o => h('option', { value: o }, o))),
+            h('div', { class: 'val' },
+              h('input', { type: 'text', 'aria-label': `Filter ${i + 1} value`, value: f.value, placeholder: f.op === 'in' ? 'value1, value2' : (opt.type === 'date' ? 'YYYY-MM-DD' : 'value'),
+                on: { input: e => { f.value = e.target.value; }, keydown: e => { if (e.key === 'Enter') runAsk(false); } } }),
+              h('button', { class: 'btn secondary small', 'aria-label': `Remove filter ${i + 1}`, on: { click: () => { a.filters.splice(i, 1); renderView(); } } }, 'Remove'))),
+          h('p', { class: 'hint' }, opt.path ? `Reached through ${opt.path}` : `Property of ${model.base.name}`));
+      }),
+      h('button', { class: 'btn secondary small', on: { click: () => { a.filters.push({ ref: model.filterable[0].ref, op: '=', value: '' }); renderView(); } } }, 'Add a filter')),
+    a.error ? h('div', { class: 'notice bad' }, a.error) : null,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', disabled: a.busy, on: { click: () => runAsk(false) } }, a.busy ? 'Calculating…' : 'Get the answer'),
+      h('button', { class: 'btn secondary', disabled: a.busy, on: { click: () => runAsk(true) } }, 'Show the plan only')));
+  return h('div', { class: 'askgrid' }, form, h('section', { class: 'panel' }, askResult()));
+}
+
+function askResult() {
+  const o = S.ask.out;
+  if (!o) return h('div', { class: 'empty' }, 'The answer appears here, with the join path that produced it.');
+  const { req, res } = o;
+  if (res.error) return h('div', { class: 'stack' },
+    h('div', { class: 'notice bad' }, h('b', {}, 'The question could not be answered. '), res.error),
+    res.error.includes('via') ? h('p', { class: 'small muted' }, 'Two relationship paths are equally short. An agent resolves this by adding "via" with the relationship name to the filter or group.') : null,
+    callBlock('get_metric', req));
+  const plan = res.plan || {}, lines = plan.explanation || [];
+  const rels = new Set(), concepts = new Set(plan.base_concept ? [plan.base_concept] : []);
+  [...(plan.filters || []), ...(plan.group_by || [])].forEach(x => { (x.relationships || []).forEach(r => rels.add(r)); concepts.add(String(x.property).split('.')[0]); });
+  const paths = [...(plan.filters || []), ...(plan.group_by || [])].filter(x => x.path && x.path.includes('['));
+  let main;
+  if (req.explain_only) {
+    main = h('div', { class: 'notice ok' }, 'Plan only: nothing was calculated. This is how the question would be answered.');
+  } else if (res.groups) {
+    const labels = res.group_by || [], nums = res.groups.map(g => g.value).filter(v => typeof v === 'number'), max = Math.max(1, ...nums.map(Math.abs));
+    main = h('div', {}, h('p', { class: 'muted small' }, `${res.metric} = ${res.aggregation}(${res.property || '*'}) split by ${labels.join(' and ')}`),
+      h('div', { class: 'scroll', style: 'margin-top:8px' }, h('table', {}, h('thead', {}, h('tr', {}, labels.map(l => h('th', {}, l)), h('th', { class: 'num' }, res.metric))),
+        h('tbody', {}, res.groups.map(g => h('tr', {}, labels.map(l => h('td', {}, g[l] === null ? '(none)' : String(g[l]))), h('td', { class: 'num' }, g.value === null ? '–' : fmt(g.value))))))),
+      labels.length === 1 && nums.length ? h('div', { class: 'bars', 'aria-hidden': 'true' }, res.groups.map(g => h('div', { class: 'bar' }, h('span', {}, g[labels[0]] === null ? '(none)' : String(g[labels[0]])),
+        h('i', { style: `width:${Math.max(0.5, Math.abs(g.value || 0) / max * 100)}%` }), h('span', { class: 'muted' }, g.value === null ? '' : fmt(g.value))))) : null);
+  } else {
+    main = h('div', {}, h('p', { class: 'muted small' }, `${res.metric} = ${res.aggregation}(${res.property || '*'}) over ${res.concept}`),
+      h('div', { class: 'big' }, res.value === null || res.value === undefined ? 'No value' : fmt(res.value)));
+  }
+  return h('div', { class: 'stack' },
+    h('h2', {}, req.explain_only ? 'Query plan' : 'Answer'), main,
+    h('div', {}, h('h3', {}, 'How it was worked out'), h('ol', { class: 'steps' }, lines.map(l => h('li', {}, l))),
+      paths.length ? h('div', { style: 'margin-top:10px' }, paths.map(p => h('span', { class: 'path' }, p.path))) : null,
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn secondary small', on: { click: () => highlightMap(rels, concepts, `${res.metric} query path`) } }, 'Show on the map'))),
+    callBlock('get_metric', req),
+    h('details', {}, h('summary', {}, 'Full result (JSON)'), h('pre', {}, pretty(res))));
+}
+
+function callBlock(tool, args) {
+  const text = `${tool}\n${pretty(mcpArgs(tool, args))}`;
+  return h('div', {}, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, 'The same call from an agent (MCP)'),
+      h('button', { class: 'btn secondary small', on: { click: e => { navigator.clipboard && navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; } } }, 'Copy')),
+    h('pre', { style: 'margin-top:8px' }, text));
+}
+
+// ------------------------------------------------------------------ tab 3: terms and paths
+function termExamples() {
+  const o = S.data.ontology, words = [];
+  o.concepts.forEach(c => { words.push(...c.synonyms); c.properties.forEach(p => words.push(...p.synonyms)); });
+  o.metrics.forEach(m => words.push(...m.synonyms));
+  const ids = new Map(); o.concepts.forEach(c => c.properties.forEach(p => ids.set(p.name, (ids.get(p.name) || 0) + 1)));
+  const shared = [...ids].find(([, n]) => n > 1);
+  return [...new Set(words)].slice(0, 5).concat(shared ? [shared[0]] : [], ['advertising spend']);
+}
+
+async function runTerm(term) {
+  S.terms.term = term; S.terms.busy = true; S.terms.res = null; S.terms.error = null; renderView();
+  try { S.terms.res = await callTool('search_concepts', { term }); } catch (e) { S.terms.error = e.message; }
+  S.terms.busy = false; renderView();
+}
+
+async function runPath() {
+  const t = S.terms; t.pbusy = true; t.pres = null; t.perror = null; renderView();
+  try { t.pres = await callTool('find_path', { start_concept: t.from, end_concept: t.to }); } catch (e) { t.perror = e.message; }
+  t.pbusy = false; renderView();
+}
+
+function termResult(r) {
+  if (!r.type) return h('div', { class: 'notice warn' }, h('b', {}, `"${r.input}" is not defined in this ontology.`), ' An agent should say so, or ask the user what they mean, rather than guess.');
+  if (r.type === 'ambiguous') return h('div', { class: 'notice warn' }, h('b', {}, `"${r.input}" could mean several things:`),
+    h('ul', {}, r.candidates.map(c => h('li', {}, `${c.type}: `, h('b', {}, c.canonical)))), h('p', { class: 'small' }, 'The framework does not pick one. The agent asks the user.'));
+  return h('div', {},
+    h('div', { class: 'notice ' + (r.match === 'exact' ? 'ok' : 'warn') }, h('b', {}, `"${r.input}"`), ` is the ${r.type} `, h('b', {}, r.canonical), ` (${r.match} match, score ${r.score}).`,
+      r.match === 'fuzzy' ? h('div', { class: 'small' }, 'A fuzzy match is a close spelling, not proof of the same meaning. Confirm it with the user.') : null));
+}
+
+function pathChain(p) {
+  const out = [h('span', { class: 'path' }, p.concepts[0])];
+  p.relationships.forEach((r, i) => {
+    out.push(h('span', { class: 'muted' }, r.direction === 'out' ? ` —${r.relationship}→ ` : ` ←${r.relationship}— `), h('span', { class: 'path' }, p.concepts[i + 1]));
+  });
+  return h('div', {}, out);
+}
+
+function termsTab() {
+  const t = S.terms, names = S.data.ontology.concepts.map(c => c.name);
+  if (!t.from) { t.from = names[0]; t.to = names[Math.min(1, names.length - 1)]; }
+  const input = h('input', { type: 'text', id: 'term', value: t.term || '', placeholder: 'for example: client', on: { keydown: e => { if (e.key === 'Enter' && e.target.value.trim()) runTerm(e.target.value.trim()); } } });
+  const one = h('section', { class: 'panel stack' },
+    h('div', {}, h('h2', {}, 'What does this word mean here?'), h('p', { class: 'lede' }, 'People say "client", "sales" or "territory". The ontology maps those words to one defined meaning, or says it cannot.')),
+    h('div', { class: 'row' }, input, h('button', { class: 'btn', disabled: t.busy, on: { click: () => { const v = input.value.trim(); if (v) runTerm(v); } } }, 'Look it up')),
+    h('div', { class: 'chips' }, termExamples().map(w => h('button', { class: 'chip', on: { click: () => runTerm(w) } }, w))),
+    t.error ? h('div', { class: 'notice bad' }, t.error) : null,
+    t.res ? (t.res.error ? h('div', { class: 'notice bad' }, t.res.error) : termResult(t.res)) : null,
+    t.res ? callBlock('search_concepts', { term: t.term }) : null);
+  const two = h('section', { class: 'panel stack' },
+    h('div', {}, h('h2', {}, 'How do two concepts connect?'), h('p', { class: 'lede' }, 'Questions that mix concepts need a declared path between them. This finds the shortest one.')),
+    h('div', { class: 'row' },
+      h('select', { 'aria-label': 'From concept', value: t.from, on: { change: e => { t.from = e.target.value; } } }, names.map(n => h('option', { value: n }, n))),
+      h('span', { class: 'muted' }, 'to'),
+      h('select', { 'aria-label': 'To concept', value: t.to, on: { change: e => { t.to = e.target.value; } } }, names.map(n => h('option', { value: n }, n))),
+      h('button', { class: 'btn', disabled: t.pbusy, on: { click: runPath } }, 'Find the path')),
+    t.perror ? h('div', { class: 'notice bad' }, t.perror) : null,
+    t.pres ? (t.pres.error ? h('div', { class: 'notice bad' }, t.pres.error)
+      : t.pres.found ? h('div', { class: 'stack' }, h('div', { class: 'notice ok' }, pathChain(t.pres)),
+          h('div', {}, h('button', { class: 'btn secondary small', on: { click: () => highlightMap(t.pres.relationships.map(r => r.relationship), t.pres.concepts, `path from ${t.pres.start} to ${t.pres.end}`) } }, 'Show on the map')),
+          callBlock('find_path', { start_concept: t.from, end_concept: t.to }))
+        : h('div', { class: 'notice warn' }, t.pres.reason || 'No path found.')) : null);
+  return h('div', { class: 'stack' }, one, two);
+}
+
+// ------------------------------------------------------------------ tab 4: can it be answered?
+function checkExamples() {
+  const ex = [], m = S.data.metrics.find(x => (x.related_properties || []).length);
+  const ids = new Map(); S.data.ontology.concepts.forEach(c => c.properties.forEach(p => ids.set(p.name, (ids.get(p.name) || 0) + 1)));
+  if (m) {
+    const rp = m.related_properties[0];
+    const prop = rp.properties.find(p => ids.get(p) === 1 && !/id$/i.test(p)) || rp.properties.find(p => !/id$/i.test(p)) || rp.properties[0];
+    ex.push([`${m.name} by ${rp.concept} ${prop}`, [`${rp.concept}.${prop}`], m.name]);
+  }
+  ex.push(['A term that does not exist', ['advertising spend'], '']);
+  const shared = [...ids].find(([, n]) => n > 1); if (shared) ex.push([`The word "${shared[0]}" on its own`, [shared[0]], '']);
+  return ex;
+}
+
+async function runCheck(terms, metric) {
+  const c = S.check; c.terms = terms.join(', '); c.metric = metric; c.busy = true; c.res = null; c.error = null; renderView();
+  try { c.res = await callTool('check_answerable', { terms, metric: metric || undefined }); } catch (e) { c.error = e.message; }
+  c.busy = false; renderView();
+}
+
+function checkTab() {
+  const c = S.check, d = S.data;
+  const input = h('input', { type: 'text', id: 'terms', value: c.terms || '', placeholder: 'for example: Customer, region' });
+  const metricSel = h('select', { id: 'cmetric', value: c.metric || '' }, h('option', { value: '' }, '(no metric)'), d.metrics.map(m => h('option', { value: m.name }, m.name)));
+  const go = () => { const terms = input.value.split(',').map(x => x.trim()).filter(Boolean); if (terms.length || metricSel.value) runCheck(terms, metricSel.value); };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  const r = c.res;
+  const form = h('section', { class: 'panel stack' },
+    h('div', {}, h('h2', {}, 'Can the ontology answer this?'), h('p', { class: 'lede' }, 'Before an agent promises an answer, it lists the business terms in the question. The framework says whether each term is defined and whether the concepts can be connected. Use single terms, not a whole sentence.')),
+    h('div', { class: 'chips' }, checkExamples().map(([label, terms, metric]) => h('button', { class: 'chip', on: { click: () => runCheck(terms, metric) } }, label))),
+    h('div', { class: 'row' }, h('div', { style: 'flex:1;min-width:220px' }, h('label', { class: 'lbl', for: 'terms' }, 'Terms (separate with commas)'), input),
+      h('div', {}, h('label', { class: 'lbl', for: 'cmetric' }, 'Metric (optional)'), metricSel),
+      h('button', { class: 'btn', disabled: c.busy, style: 'align-self:flex-end', on: { click: go } }, 'Check')),
+    c.error ? h('div', { class: 'notice bad' }, c.error) : null);
+  if (!r) return h('div', { class: 'stack' }, form);
+  const resolved = (r.resolved || []).length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'You said'), h('th', {}, 'Understood as'), h('th', {}, 'Match'))),
+    h('tbody', {}, r.resolved.map(x => h('tr', {}, h('td', {}, x.input), h('td', {}, x.type ? `${x.type}: ${x.canonical || '(several)'}` : 'not defined'), h('td', {}, x.match)))))) : null;
+  const result = h('section', { class: 'panel stack' },
+    h('div', { class: 'row' }, h('span', { class: 'status ' + r.status }, r.status.replace('_', ' ')), h('span', {}, r.reason || '')),
+    r.unresolved ? h('p', {}, 'Not defined: ', r.unresolved.map(u => h('span', { class: 'tag' }, u))) : null,
+    r.ambiguous ? h('div', { class: 'notice warn' }, r.ambiguous.map(a => h('div', {}, h('b', {}, `"${a.input}"`), ' could be: ', a.candidates.map(x => `${x.type} ${x.canonical}`).join('; ')))) : null,
+    r.executable_by_metric_engine !== undefined ? h('p', {}, h('b', {}, 'Can the metric engine run it? '), r.executable_by_metric_engine ? 'Yes.' : 'No.', r.note ? h('span', { class: 'muted' }, ' ' + r.note) : null) : null,
+    (r.paths || []).length ? h('div', {}, h('h3', {}, 'Connections found'), r.paths.map(pathChain)) : null,
+    (r.query_paths || []).length ? h('div', {}, h('h3', {}, 'How the metric reaches each concept'), r.query_paths.map(q => h('div', { class: 'small', style: 'margin:6px 0' },
+      h('b', {}, `${q.metric} → ${q.concept}: `), h('span', { class: 'path' }, q.path), q.can_group_by ? ' can filter and group' : ' can filter only (one-to-many)'))) : null,
+    resolved, callBlock('check_answerable', { terms: (c.terms || '').split(',').map(x => x.trim()).filter(Boolean), metric: c.metric || undefined }));
+  return h('div', { class: 'stack' }, form, result);
+}
+
+// ------------------------------------------------------------------ tab 5: browse the data
+async function loadRows(concept) {
+  const b = S.browse; b.concept = concept; b.rows = null; b.record = null; b.related = null; b.error = null; renderView();
+  try { b.rows = await getJSON(`/api/data?domain=${encodeURIComponent(S.domain)}&concept=${encodeURIComponent(concept)}&limit=100`); } catch (e) { b.error = e.message; }
+  renderView();
+}
+
+async function openRecord(concept, id) {
+  const b = S.browse; b.record = { concept, id }; b.related = null; b.relError = null; renderView();
+  try { b.related = await callTool('query_graph', { concept_name: concept, node_id: String(id), direction: 'both' }); } catch (e) { b.relError = e.message; }
+  renderView();
+}
+
+function dataTab() {
+  const b = S.browse, names = S.data.ontology.concepts.map(c => c.name);
+  if (b.rows === undefined && b.concept && !b.loading) { b.loading = true; loadRows(b.concept); }
+  const sel = h('select', { id: 'dconcept', value: b.concept, 'aria-label': 'Concept', on: { change: e => loadRows(e.target.value) } }, names.map(n => h('option', { value: n }, n)));
+  const rows = b.rows;
+  const table = !rows ? h('p', { class: 'muted' }, b.error ? '' : 'Loading…') : h('div', {},
+    h('p', { class: 'small muted', style: 'margin-bottom:8px' }, `${rows.total} records${rows.truncated ? ', first 100 shown' : ''}. Select a row to see the records it is linked to.`),
+    h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, rows.columns.map(c => h('th', {}, c)))),
+      h('tbody', {}, rows.rows.map(r => {
+        const picked = b.record && b.record.concept === rows.concept && String(b.record.id) === String(r[rows.key]);
+        return h('tr', { class: 'pick' + (picked ? ' picked' : ''), tabindex: '0', on: { click: () => openRecord(rows.concept, r[rows.key]), keydown: e => { if (e.key === 'Enter') openRecord(rows.concept, r[rows.key]); } } },
+          rows.columns.map(c => h('td', {}, r[c] === null || r[c] === undefined ? '' : String(r[c])))); })))));
+  let related = null;
+  if (b.record) {
+    const groups = new Map();
+    (b.related || []).forEach(n => { if (!groups.has(n.concept)) groups.set(n.concept, []); groups.get(n.concept).push(n); });
+    related = h('section', { class: 'panel stack' }, h('h2', {}, `${b.record.concept} ${b.record.id}`), h('p', { class: 'lede' }, 'Records linked to it in the knowledge graph (both directions).'),
+      b.relError ? h('div', { class: 'notice bad' }, b.relError) : null,
+      b.related && b.related.error ? h('div', { class: 'notice bad' }, b.related.error) : null,
+      Array.isArray(b.related) && !b.related.length ? h('p', { class: 'muted' }, 'No linked records.') : null,
+      [...groups].map(([concept, list]) => h('div', {}, h('h3', {}, `${concept} (${list.length})`), list.map(n => {
+        const props = Object.entries(n).filter(([k]) => k !== 'concept').map(([k, v]) => `${k}: ${v === null ? '–' : v}`).join(', ');
+        return h('div', { class: 'small', style: 'margin:6px 0' }, h('button', { class: 'chip', on: { click: () => { b.concept = concept; b.rows = undefined; b.loading = false; loadRows(concept).then(() => openRecord(concept, n.id)); } } }, n.id), ' ', h('span', { class: 'muted' }, props));
+      }))),
+      callBlock('query_graph', { concept_name: b.record.concept, node_id: String(b.record.id), direction: 'both' }));
+  }
+  return h('div', { class: 'stack' },
+    h('section', { class: 'panel stack' }, h('div', {}, h('h2', {}, 'Browse the data'), h('p', { class: 'lede' }, 'The CSV rows behind each concept, and the knowledge graph built from them.')),
+      h('div', {}, h('label', { class: 'lbl', for: 'dconcept' }, 'Concept'), sel), b.error ? h('div', { class: 'notice bad' }, b.error) : null, table),
+    related);
+}
+
+// ------------------------------------------------------------------ tab 6: agent calls
+const TOOL_INFO = [
+  ['get_ontology_overview', 'Names of concepts, relationships and metrics; graph size; data warnings.', '{}'],
+  ['list_concepts', 'Every concept with description, synonyms and property names.', '{}'],
+  ['list_metrics', 'Runnable metrics and the related properties that can filter or group them.', '{}'],
+  ['search_concepts', 'Turn a business word into a defined term; reports ambiguity instead of guessing.', '{"term": "client"}'],
+  ['get_concept', 'Full definition of one concept.', '{"concept_name": "Customer"}'],
+  ['get_relationships', 'Declared relationships, optionally for one concept.', '{"concept_name": "Order"}'],
+  ['find_path', 'Shortest declared path between two concepts.', '{"start_concept": "Customer", "end_concept": "Order"}'],
+  ['get_metric', 'Run a metric, with filters and group-by across related concepts, or explain the plan only.', '{"metric_name": "Revenue", "filters_json": "[]", "group_by": ["Customer.region"]}'],
+  ['check_answerable', 'Whether a question made of business terms is covered and can be run.', '{"concepts_json": "[\\"Customer\\", \\"region\\"]", "metric": "Revenue"}'],
+  ['query_graph', 'Records directly linked to one record.', '{"concept_name": "Order", "node_id": "O001"}']];
+
+function agentTab() {
+  const cmd = S.domain === 'custom' ? 'python -m ontology_framework.mcp_server --ontology path/to/ontology.yaml --data path/to/csv_folder'
+    : `python -m ontology_framework.mcp_server --ontology templates/${S.domain}/ontology.yaml --data examples/${S.domain}`;
+  return h('div', { class: 'stack' },
+    h('section', { class: 'panel stack' },
+      h('div', {}, h('h2', {}, 'What an agent can do'), h('p', { class: 'lede' }, 'An MCP client, such as Claude Desktop or an open-source agent, sees these ten read-only tools. This page calls the same code, so everything you ran here is what an agent would run. Agents cannot write data or send SQL.')),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Tool'), h('th', {}, 'What it does'), h('th', {}, 'Example arguments'))),
+        h('tbody', {}, TOOL_INFO.map(([n, what, ex]) => h('tr', {}, h('td', {}, h('code', {}, n)), h('td', {}, what), h('td', {}, h('code', {}, ex))))))),
+      h('div', {}, h('label', { class: 'lbl' }, 'Start the MCP server for this domain'), h('pre', {}, cmd))),
+    h('section', { class: 'panel stack' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', {}, h('h2', {}, 'Calls made in this session'), h('p', { class: 'lede' }, 'Newest first. Each entry shows the arguments exactly as an MCP client would send them.')),
+        S.log.length ? h('button', { class: 'btn secondary small', on: { click: () => { S.log = []; renderView(); const b = $('#calls-badge'); if (b) b.textContent = 0; } } }, 'Clear the list') : null),
+      S.log.length ? S.log.map(e => h('details', { open: e.id === S.log[0].id },
+        h('summary', {}, h('span', { class: 'callhead' }, h('code', {}, e.tool), h('span', { class: 'muted small' }, `${e.time.toLocaleTimeString()}, ${e.ms} ms`), e.ok && !(e.result && e.result.error) ? null : h('span', { class: 'tag' }, 'error'))),
+        h('div', { class: 'stack', style: 'margin-top:8px' }, h('pre', {}, pretty(e.args)), h('pre', {}, pretty(e.result)))))
+        : h('div', { class: 'empty' }, 'No calls yet. Ask a question or look up a term and it will be listed here.')));
+}
+
+init();
+})();
+</script>
+</body>
+</html>
