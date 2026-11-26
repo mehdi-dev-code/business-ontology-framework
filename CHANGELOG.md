@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+### Added
+- **Browser interface** (`python -m ontology_framework.web`). A local web page for the same service the MCP server uses: an ontology map (concepts and relationships drawn from the YAML), a question builder for metrics with filters and group-by across related concepts, term and path lookup, an answerability checker, a data browser with graph neighbours, and a log of the MCP calls an agent would make. Standard library only; the page is one static HTML file with no external resources.
+- The API is a fixed whitelist of the ten read-only tools, type-checks every argument, accepts JSON only, listens on localhost by default and refuses requests whose `Host` header is not a localhost name.
+- Options: `--domain`, `--ontology` with `--data` for your own files, `--host`, `--port`, `--strict`, `--open`.
+- Tests: `tests/test_web.py`.
+
 ## 1.3.2
 ### Fixed
 - **Filters through a shared concept now apply to the same related row.** "Students with an A in Databases" returned 2 (a student with an A in Machine Learning and a B in Databases matched); it now returns 1. The executor builds one nested `EXISTS` per shared hop (`QueryPlan.filter_tree()`), and the plan explanation says which filters must hold for the same row.
