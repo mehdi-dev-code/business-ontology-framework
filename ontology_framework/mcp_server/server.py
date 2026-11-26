@@ -59,15 +59,18 @@ def create_server(service: OntologyService) -> FastMCP:
         return service.find_path(start_concept, end_concept)
 
     @mcp.tool()
-    def get_metric(metric_name: str, filters_json: str = "[]", group_by: list[str | dict[str, Any]] | None = None) -> dict:
+    def get_metric(metric_name: str, filters_json: str = "[]",
+                   group_by: list[str | dict[str, Any]] | str | None = None, explain_only: bool = False) -> dict:
         """Execute a defined metric, optionally across related concepts. The ontology's relationships are used
         to find the joins automatically; nothing is hard-coded.
         filters_json is a JSON list like [{"property": "Customer.region", "operator": "=", "value": "Punjab"}]
-        (property may be qualified with its concept, or be a synonym; operators: = != > >= < <= contains).
-        group_by is a list such as ["Customer.region"]. If the planner reports that several equally short
-        paths exist, add "via": ["RELATIONSHIP"] to the filter (or {"property": ..., "via": [...]} to group_by).
-        The result includes a `plan` that explains the joins used."""
-        return service.get_metric(metric_name, parse_json_list(filters_json, "filters_json"), group_by)
+        (property may be qualified with its concept, or be a synonym; operators: = != > >= < <= contains in;
+        "in" takes a list of values). Filters that go through the same related concept must hold for the same
+        row of it. group_by is a list such as ["Customer.region"] (a JSON list as text is also accepted).
+        If the planner reports that several equally short paths exist, add "via": ["RELATIONSHIP"] to the
+        filter (or {"property": ..., "via": [...]} to group_by). The result includes a `plan` that explains
+        the joins used; explain_only=true returns only the plan without running the query."""
+        return service.get_metric(metric_name, parse_json_list(filters_json, "filters_json"), group_by, explain_only)
 
     @mcp.tool()
     def check_answerable(concepts_json: str, metric: str = "") -> dict:

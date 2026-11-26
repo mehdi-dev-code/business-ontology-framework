@@ -83,7 +83,7 @@ python test_mcp_client.py
 | `list_metrics` | Executable metrics, the properties of their own concept, and the properties of *related* concepts (with join path and `can_group_by`) that can filter or group them |
 | `search_concepts` | Resolve a business term; reports `ambiguous` with candidates instead of guessing |
 | `get_relationships`, `find_path` | Declared relationships and the shortest path between concepts (synonyms accepted) |
-| `get_metric` | Run a declared metric with optional typed filters and `group_by`, across related concepts. The result includes a `plan` that explains the joins used |
+| `get_metric` | Run a declared metric with typed filters and `group_by`, across related concepts. Operators: `= != > >= < <= contains in`. Filters that go through the same related concept must hold for the same row of it. The result includes a `plan` explaining the joins; `explain_only` returns just the plan |
 | `check_answerable` | Is a question covered and connected, and can `get_metric` execute it (`executable_by_metric_engine`, `query_paths`)? Pass individual terms, not a whole sentence |
 | `query_graph` | Nodes directly related to one node |
 

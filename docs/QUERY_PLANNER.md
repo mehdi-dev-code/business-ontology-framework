@@ -59,6 +59,15 @@ per hop. A base row is therefore counted **at most once** no matter how many rel
 the same path share **one** `EXISTS`, so they must hold on the *same* related row ("an order over 1000 placed
 after March", not "some order over 1000 and some other order after March").
 
+### Filters that go through the same concept (since 1.3.2)
+
+Filters are arranged in a tree by the hops they share. "Students with an A in Databases" is
+`Enrollment.grade = 'A'` and `Course.title = 'Databases'`; both go through `Student -> Enrollment`, so they become
+**one** `EXISTS` on Enrollment with the Course check nested inside it: the same enrollment must be an A *and* be
+for Databases. (Before 1.3.2 they were two independent `EXISTS`, so a student with an A in Machine Learning and
+a B in Databases matched.) Filters on branches that share nothing remain independent, and `plan.explanation`
+says which filters must hold for the same row.
+
 ### Group by: left joins, only along to-one paths
 
 Grouping by a related property needs a join. The planner allows it only when every hop is to-one, because
@@ -74,7 +83,7 @@ violates the declared cardinality and the query fails loudly instead of returnin
 ## Safety
 
 Only these reach SQL: table handles the executor generated itself (`src_0`, ...), column names taken from the
-ontology (quoted), operators from a fixed allowlist, and values as bound parameters that were first checked
+ontology (quoted), operators from a fixed allowlist (`= != > >= < <= contains in`), and values as bound parameters that were first checked
 against the property's declared type. User text never becomes an identifier.
 
 ## Public behaviour
@@ -95,3 +104,10 @@ against the property's declared type. User text never becomes an identifier.
 
 Metrics defined across several concepts, `OR` conditions, `HAVING`, and non-equi joins. Paths through
 many-to-many relationships are supported for filters (semi-join) but not for grouping.
+
+## Input validation (since 1.3.2)
+
+A filter must have a value; lists are only accepted with `in` (at most 100 values); string properties compare as
+text; booleans accept true/false/1/0; numbers and dates are parsed. Property references may be `total`, a synonym,
+`Customer.region`, or `buyer.territory` (concept synonym + property synonym). Anything the planner cannot foresee
+that the database rejects is returned as an error message, not an exception.

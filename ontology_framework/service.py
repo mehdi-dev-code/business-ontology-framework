@@ -25,6 +25,13 @@ def parse_json_list(text: str, name: str) -> list:
     return value
 
 
+def normalise_group_by(value) -> list | None:
+    """group_by may arrive as a list or, from clients that send everything as text, a JSON list."""
+    if isinstance(value, str):
+        value = parse_json_list(value, "group_by")
+    return value or None
+
+
 class OntologyService:
     def __init__(self, ontology, frames, strict: bool = False):
         assert_valid_ontology(ontology)
@@ -74,7 +81,7 @@ class OntologyService:
         return [{"name": m.name, "description": m.description, "synonyms": m.synonyms, "concept": m.concept,
                  "aggregation": m.aggregation, "property": m.property,
                  "filterable_properties": [p.name for p in concepts[m.concept].properties],
-                "related_properties": self._related_properties(m.concept)}
+                 "related_properties": self._related_properties(m.concept)}
                 for m in self.ontology.metrics]
 
     def _related_properties(self, base: str) -> list[dict]:
@@ -123,13 +130,18 @@ class OntologyService:
                     "reason": f"No declared relationship path between {start} and {end}."}
         return {"found": True, "start": start, "end": end, **path}
 
-    def get_metric(self, metric_name: str, filters: list | None = None, group_by: list | None = None) -> dict:
+    def get_metric(self, metric_name: str, filters: list | None = None, group_by: list | None = None,
+                   explain_only: bool = False) -> dict:
         r = self.resolver.resolve(metric_name, kinds=["metric"])
         if r["type"] != "metric":
             return {"error": f"'{metric_name}' is not a metric in this ontology.",
                     "metrics": [m.name for m in self.ontology.metrics]}
         try:
-            return self.metrics.execute(r["canonical"], filters or [], group_by or None)
+            group_by = normalise_group_by(group_by)
+            if explain_only:  # show how the question would be answered, without running it
+                plan = self.metrics.plan(r["canonical"], filters or [], group_by)
+                return {"metric": plan.metric.name, "plan": plan.to_dict()}
+            return self.metrics.execute(r["canonical"], filters or [], group_by)
         except ValueError as exc:
             return {"error": str(exc)}
 

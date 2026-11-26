@@ -33,18 +33,16 @@ def groups(result, *labels):
             for g in result["groups"]}
 
 
-CUSTOMER_COUNT = dict(name="CustomerCount", concept="Customer", aggregation="COUNT")
-STUDENT_COUNT = dict(name="StudentCount", concept="Student", aggregation="COUNT")
 
 
 @pytest.fixture(scope="module")
 def retail():
-    return engine_for("retail", CUSTOMER_COUNT)
+    return engine_for("retail")
 
 
 @pytest.fixture(scope="module")
 def education():
-    return engine_for("education", STUDENT_COUNT)
+    return engine_for("education")
 
 
 # ---------------------------------------------------------- acceptance test

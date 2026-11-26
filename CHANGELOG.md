@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.2
+### Fixed
+- **Filters through a shared concept now apply to the same related row.** "Students with an A in Databases" returned 2 (a student with an A in Machine Learning and a B in Databases matched); it now returns 1. The executor builds one nested `EXISTS` per shared hop (`QueryPlan.filter_tree()`), and the plan explanation says which filters must hold for the same row.
+- A filter with no `value` no longer silently matches nothing; a list given with `=` is rejected with a clear message instead of a database error; string properties compare as text; booleans are parsed.
+- Database errors the planner cannot foresee are returned as `{"error": ...}` instead of raising.
+- `buyer.region` (concept synonym + property) resolves like `Customer.region`.
+- `group_by` accepts a JSON list as text as well as a list (MCP clients differ).
+### Added
+- Operator `in` (list of values), `explain_only` on `get_metric` (and `--explain` in the CLI).
+- `OrderCount`, `CustomerCount`, `PatientCount` and `StudentCount` in the templates, so related-concept questions work in demos without extra setup.
+- Tests: `tests/test_hardening.py`; the smoke client checks the new cases.
+
 ## 1.3.1
 ### Fixed
 - Query plan explanations no longer read "a Order row"; the wording is article-free.

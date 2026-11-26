@@ -14,7 +14,7 @@ from ..ontology.models import MetricDefinition, OntologyDefinition, PropertyDefi
 from ..semantic.resolver import TermResolver
 from .values import prepare_value
 
-ALLOWED_OPERATORS = {"=", "!=", ">", ">=", "<", "<=", "contains"}
+ALLOWED_OPERATORS = {"=", "!=", ">", ">=", "<", "<=", "contains", "in"}
 
 
 class PlanningError(ValueError):
@@ -87,6 +87,24 @@ class GroupKey:
 
 
 @dataclass
+class FilterNode:
+    """One concept in the filter tree. Conditions on a concept and on concepts reached *through* it all
+    become one nested EXISTS, so they must hold for the same row of that concept."""
+    concept: str
+    hop: Hop | None = None
+    conditions: list[Condition] = field(default_factory=list)
+    children: list["FilterNode"] = field(default_factory=list)
+
+    def child_for(self, hop: Hop) -> "FilterNode":
+        for child in self.children:
+            if (child.hop.relationship, child.hop.direction, child.concept) == (hop.relationship, hop.direction, hop.to_concept):
+                return child
+        child = FilterNode(hop.to_concept, hop)
+        self.children.append(child)
+        return child
+
+
+@dataclass
 class QueryPlan:
     metric: MetricDefinition
     base_concept: str
@@ -100,6 +118,16 @@ class QueryPlan:
             key = (c.concept, tuple((h.relationship, h.direction) for h in c.path.hops))
             groups.setdefault(key, (c.path, []))[1].append(c)
         return list(groups.values())
+
+    def filter_tree(self) -> FilterNode:
+        """Filters arranged by the hops they share (root = the metric's own concept)."""
+        root = FilterNode(self.base_concept)
+        for c in self.conditions:
+            node = root
+            for hop in c.path.hops:
+                node = node.child_for(hop)
+            node.conditions.append(c)
+        return root
 
     def concepts(self) -> list[str]:
         """Every concept whose data the query needs, base first."""
@@ -121,6 +149,14 @@ class QueryPlan:
                              f"(each {self.base_concept} row counts once, if any related {path.end} matches).")
             else:
                 lines.append(f"Filter {where}: property of the metric's own concept.")
+        def same_row_notes(node: FilterNode) -> None:
+            branches = [c.label() for c in node.conditions] + [f"filters on {ch.concept}" for ch in node.children]
+            if node.hop is not None and len(branches) >= 2:
+                lines.append(f"These must hold for the same {node.concept} row: {', '.join(branches)}.")
+            for child in node.children:
+                same_row_notes(child)
+
+        same_row_notes(self.filter_tree())
         for g in self.group_by:
             how = f" via {g.path.describe()}" if g.path.hops else ""
             lines.append(f"Group by {g.label()}{how}.")
@@ -219,6 +255,13 @@ class QueryPlanner:
         if candidates:
             concept, name = candidates[0].split(".", 1)
             return concept, next(p for p in self.concepts[concept].properties if p.name == name)
+        if "." in text:  # "buyer.region": a concept synonym, then a property name or synonym
+            left, right = text.split(".", 1)
+            r = self.resolver.resolve(left, kinds=["concept"])
+            if r["type"] == "concept" and r["match"] == "exact":
+                for prop in self.concepts[r["canonical"]].properties:
+                    if right.lower() in [prop.name.lower(), *[s.lower() for s in prop.synonyms]]:
+                        return r["canonical"], prop
         raise PlanningError(f"{role} property '{ref}' is not defined on '{base_concept}' or on any other concept. "
                             f"Allowed on {base_concept}: {sorted(p.name for p in base.properties)}")
 

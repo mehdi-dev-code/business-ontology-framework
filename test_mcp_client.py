@@ -53,6 +53,16 @@ async def main() -> None:
             ("get_metric", {"metric_name": "Revenue",
                             "filters_json": '[{"property": "Product.name", "operator": "=", "value": "Laptop"}]'},
              "No relationship path"),
+            # v1.3.2: group_by as JSON text, `in`, a related count metric, explain_only, clean errors
+            ("get_metric", {"metric_name": "sales", "group_by": '["Customer.region"]'}, "Sindh"),
+            ("get_metric", {"metric_name": "Revenue", "filters_json":
+                            '[{"property": "Customer.region", "operator": "in", "value": ["Punjab", "Sindh"]}]'}, "15200"),
+            ("get_metric", {"metric_name": "CustomerCount", "filters_json":
+                            '[{"property": "Order.total", "operator": ">", "value": 2000}]'}, '"value":3}'),
+            ("get_metric", {"metric_name": "Revenue", "explain_only": True, "filters_json":
+                            '[{"property": "buyer.region", "operator": "=", "value": "Punjab"}]'}, "PLACED"),
+            ("get_metric", {"metric_name": "Revenue", "filters_json":
+                            '[{"property": "Customer.region", "operator": "=", "value": ["Punjab"]}]'}, "use operator 'in'"),
             ("check_answerable", {"concepts_json": '["Customer", "region"]', "metric": "Revenue"}, "can_group_by"),
             ("check_answerable", {"concepts_json": '["Spaceship"]'}, "NOT_ANSWERABLE"),
             ("query_graph", {"concept_name": "Customer", "node_id": "C001", "direction": "out"}, "O001"),

@@ -53,6 +53,17 @@ metrics:
     concept: Order
     aggregation: SUM
     property: total
+  - name: OrderCount
+    description: Number of orders.
+    synonyms: [number of orders, order count]
+    concept: Order
+    aggregation: COUNT
+  - name: CustomerCount
+    description: Number of customers.
+    synonyms: [number of customers, customer count]
+    concept: Customer
+    aggregation: COUNT
+
 mappings:
   Customer:
     source: customers.csv

@@ -16,7 +16,7 @@ def parse_filter(text: str) -> dict:
     """'total>3000' -> {property: total, operator: >, value: 3000}; '~' means contains."""
     m = FILTER_RE.match(text)
     if not m:
-        raise SystemExit(f"Cannot read filter '{text}'. Use property<operator>value, e.g. total>3000 or region~pun")
+        raise SystemExit(f"Cannot read filter '{text}'. Use property<operator>value, e.g. total>3000 or region~pun; use Concept.property for related concepts")
     prop, op, value = m.groups()
     return {"property": prop, "operator": "contains" if op == "~" else op, "value": value}
 
@@ -46,6 +46,7 @@ def main(argv=None) -> int:
             p.add_argument("--filter", action="append", default=[], help="e.g. total>3000 or Customer.region=Punjab (repeatable)")
             p.add_argument("--group-by", action="append", default=[], dest="group_by",
                            help="e.g. Customer.region (repeatable; needs --metric)")
+            p.add_argument("--explain", action="store_true", help="show the query plan without running it (needs --metric)")
             p.add_argument("--strict", action="store_true", help="fail on broken references in the data")
     args = parser.parse_args(argv)
 
@@ -76,16 +77,19 @@ def main(argv=None) -> int:
     filters = [parse_filter(f) for f in args.filter]
     names = [args.metric] if args.metric else [m.name for m in ontology.metrics]
     for name in names:
-        result = service.get_metric(name, filters if args.metric else [], args.group_by if args.metric else None)
+        result = service.get_metric(name, filters if args.metric else [], args.group_by if args.metric else None,
+                                    explain_only=args.explain and bool(args.metric))
         print(f"\n{name}:")
         plan = result.pop("plan", None)
         print(result)
+        if "error" in result:
+            return 1
         if plan and (plan["filters"] or plan["group_by"]):
             print("Plan:")
             for line in plan["explanation"]:
                 print(f"  - {line}")
-    if (filters or args.group_by) and not args.metric:
-        print("\n(--filter and --group-by are only applied together with --metric)")
+    if (filters or args.group_by or args.explain) and not args.metric:
+        print("\n(--filter, --group-by and --explain are only applied together with --metric)")
     return 0
 
 
