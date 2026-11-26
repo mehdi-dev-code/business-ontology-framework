@@ -46,34 +46,36 @@ class MetricEngine:
         column = f"{alias}.{_quote(cond.property)}"
         if cond.operator == "contains":
             return f"CAST({column} AS VARCHAR) ILIKE {cond.placeholder}"
+        if cond.operator == "in":
+            return f"{column} IN ({cond.placeholder})"
         return f"{column} {'<>' if cond.operator == '!=' else cond.operator} {cond.placeholder}"
 
     def _where(self, plan: QueryPlan, tables: dict[str, str]) -> tuple[list[str], list]:
-        """One condition per filter group. A related concept becomes a nested EXISTS (semi-join), so a base
-        row is never counted twice however many related rows match."""
-        clauses: list[str] = []
+        """Filters become nested EXISTS (semi-joins) following the plan's filter tree: a base row is never
+        counted twice however many related rows match, and every filter that goes through the same related
+        concept must hold for the *same* row of it ("an A in Databases" = one enrollment that is both)."""
         params: list = []
+        counter = [0]
 
-        def exists(path, conds, group, hop_index, parent_alias) -> str:
-            hop = path.hops[hop_index]
-            alias = f"f{group}_{hop_index}"
-            parts = [f"{parent_alias}.{_quote(hop.from_property)} = {alias}.{_quote(hop.to_property)}"]
-            if hop_index == len(path.hops) - 1:
-                for cond in conds:
-                    parts.append(self._predicate(alias, cond))
-                    params.append(cond.bound)
-            else:
-                parts.append(exists(path, conds, group, hop_index + 1, alias))
-            return f"EXISTS (SELECT 1 FROM {tables[hop.to_concept]} AS {alias} WHERE {' AND '.join(parts)})"
+        def bind(cond) -> None:
+            params.extend(cond.bound) if cond.operator == "in" else params.append(cond.bound)
 
-        for group, (path, conds) in enumerate(plan.filter_groups()):
-            if not path.hops:
-                for cond in conds:
-                    clauses.append(self._predicate("b", cond))
-                    params.append(cond.bound)
-            else:
-                clauses.append(exists(path, conds, group, 0, "b"))
-        return clauses, params
+        def clauses_for(node, alias: str) -> list[str]:
+            clauses = []
+            for cond in node.conditions:
+                clauses.append(self._predicate(alias, cond))
+                bind(cond)
+            for child in node.children:
+                counter[0] += 1
+                child_alias = f"f{counter[0]}"
+                hop = child.hop
+                parts = [f"{alias}.{_quote(hop.from_property)} = {child_alias}.{_quote(hop.to_property)}"]
+                parts += clauses_for(child, child_alias)
+                clauses.append(f"EXISTS (SELECT 1 FROM {tables[child.concept]} AS {child_alias} "
+                               f"WHERE {' AND '.join(parts)})")
+            return clauses
+
+        return clauses_for(plan.filter_tree(), "b"), params
 
     def _compile(self, plan: QueryPlan, tables: dict[str, str]):
         metric = plan.metric
@@ -112,32 +114,37 @@ class MetricEngine:
 
         con = duckdb.connect(database=":memory:")
         try:
-            tables: dict[str, str] = {}
-            for i, concept in enumerate(plan.concepts()):
-                df = self.dataframes.get(concept)
-                if df is None:
-                    raise ValueError(f"No loaded data for concept '{concept}' needed by this query")
-                tables[concept] = f"src_{i}"
-                con.register(tables[concept], df)
-
-            sql, params, guard = self._compile(plan, tables)
-            result = {"metric": metric.name, "concept": metric.concept, "aggregation": metric.aggregation,
-                      "property": metric.property, "filters": filters, "plan": plan.to_dict()}
-            if guard is None:
-                result["value"] = _python(con.execute(sql, params).fetchone()[0])
-                return result
-
-            rows = con.execute(sql, params).fetchall()
-            expected = con.execute(guard, params).fetchone()[0]
-            if sum(r[-1] for r in rows) != expected:
-                raise ValueError(
-                    "The data breaks the declared cardinality of a relationship used for grouping (some rows match "
-                    "more than one related row), so the grouped result would be wrong. Fix the data or the "
-                    "relationship's cardinality.")
-            labels = [k.label() for k in plan.group_by]
-            result["group_by"] = labels
-            result["groups"] = [{**{label: _python(r[i]) for i, label in enumerate(labels)},
-                                 "value": _python(r[len(labels)])} for r in rows]
-            return result
+            return self._run(con, plan, metric, filters)
+        except duckdb.Error as exc:  # a value the planner could not foresee: report it cleanly
+            raise ValueError(f"The query could not be executed: {exc}") from None
         finally:
             con.close()
+
+    def _run(self, con, plan: QueryPlan, metric, filters: list):
+        tables: dict[str, str] = {}
+        for i, concept in enumerate(plan.concepts()):
+            df = self.dataframes.get(concept)
+            if df is None:
+                raise ValueError(f"No loaded data for concept '{concept}' needed by this query")
+            tables[concept] = f"src_{i}"
+            con.register(tables[concept], df)
+
+        sql, params, guard = self._compile(plan, tables)
+        result = {"metric": metric.name, "concept": metric.concept, "aggregation": metric.aggregation,
+                  "property": metric.property, "filters": filters, "plan": plan.to_dict()}
+        if guard is None:
+            result["value"] = _python(con.execute(sql, params).fetchone()[0])
+            return result
+
+        rows = con.execute(sql, params).fetchall()
+        expected = con.execute(guard, params).fetchone()[0]
+        if sum(r[-1] for r in rows) != expected:
+            raise ValueError(
+                "The data breaks the declared cardinality of a relationship used for grouping (some rows match "
+                "more than one related row), so the grouped result would be wrong. Fix the data or the "
+                "relationship's cardinality.")
+        labels = [k.label() for k in plan.group_by]
+        result["group_by"] = labels
+        result["groups"] = [{**{label: _python(r[i]) for i, label in enumerate(labels)},
+                             "value": _python(r[len(labels)])} for r in rows]
+        return result

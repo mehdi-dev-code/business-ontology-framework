@@ -22,6 +22,8 @@ relationships:
     join: {from_property: patient_id, to_property: patient_id}
 metrics:
   - {name: AppointmentCount, concept: Appointment, aggregation: COUNT, description: Number of appointments}
+  - {name: PatientCount, concept: Patient, aggregation: COUNT, description: Number of patients}
+
 mappings:
   Patient: {source: patients.csv}
   Appointment: {source: appointments.csv}

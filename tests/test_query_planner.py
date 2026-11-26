@@ -20,13 +20,11 @@ def f(prop, op, value, **kw):
     return {"property": prop, "operator": op, "value": value, **kw}
 
 
-CUSTOMER_COUNT = dict(name="CustomerCount", concept="Customer", aggregation="COUNT")
-STUDENT_COUNT = dict(name="StudentCount", concept="Student", aggregation="COUNT")
 
 
 @pytest.fixture(scope="module")
 def retail():
-    return QueryPlanner(onto("retail", CUSTOMER_COUNT))
+    return QueryPlanner(onto("retail"))
 
 
 # ------------------------------------------------------------- path discovery
@@ -54,7 +52,7 @@ def test_own_concept_property_needs_no_join(retail):
 
 
 def test_multi_hop_path_through_a_link_concept():
-    p = QueryPlanner(onto("education", STUDENT_COUNT))
+    p = QueryPlanner(onto("education"))
     plan = p.plan("StudentCount", [f("Course.title", "=", "Databases")])
     path = plan.conditions[0].path
     assert path.relationships == ["HAS_ENROLLMENT", "FOR_COURSE"]
