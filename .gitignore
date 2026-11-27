@@ -1,3 +1,4 @@
+@"
 .venv/
 venv/
 __pycache__/
@@ -7,3 +8,22 @@ __pycache__/
 *.duckdb
 *.log
 .DS_Store
+Thumbs.db
+
+# editor, notebooks, packaging
+.vscode/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+*.zip
+
+# local files, not part of the project
+project run commmands.txt
+app.py
+COLAB_BROWSER_LAUNCH.md
+"@ | Set-Content -Encoding utf8 .gitignore
+
+git status
+git add .gitignore
+git commit -m "chore: extend .gitignore"
